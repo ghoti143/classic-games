@@ -1,0 +1,60 @@
+/* Keep to features Safari 14 has: old Macs use the system's WebKit. */
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+html, body {
+  margin: 0; height: 100%; overflow: hidden;
+  background: #171a2b; color: #fff4dc;
+  font-family: ui-rounded, "Arial Rounded MT Bold", "Helvetica Neue", sans-serif;
+  -webkit-user-select: none; user-select: none; cursor: default;
+}
+button {
+  font: inherit; font-weight: 700; font-size: 17px; color: #fff4dc;
+  background: #333a5e; border: 0; border-radius: 10px; padding: 8px 16px; margin: 0;
+}
+button:hover { background: #434c79; }
+button:focus { outline: none; }
+button:focus-visible { outline: 3px solid #ffd23f; }
+button.quiet { background: transparent; color: #aab1d6; }
+button.quiet:hover { color: #fff4dc; }
+
+#menu { height: 100%; display: flex; flex-direction: column; padding: 18px 32px 28px; }
+#menu header { display: flex; align-items: center; padding-bottom: 14px; }
+#menu h1 { margin: 0 16px 0 0; font-size: 36px; font-weight: 800; }
+#cards {
+  flex: 1; min-height: 0; display: grid; grid-gap: 16px;
+  grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(3, 1fr);
+}
+.card {
+  position: relative; min-height: 0; padding: 0; border-radius: 16px; overflow: hidden;
+  display: flex; flex-direction: column; text-align: left; color: #171a2b;
+}
+.card canvas { flex: 1; min-height: 0; width: 100%; object-fit: cover; display: block; }
+.card span { padding: 7px 14px 9px; font-size: 21px; font-weight: 800; }
+.card.on { box-shadow: 0 0 0 5px #171a2b, 0 0 0 10px #fff4dc; }
+
+#play { height: 100%; display: flex; flex-direction: column; }
+#bar { height: 56px; display: flex; align-items: center; padding: 0 200px 0 16px; }
+#bar button { margin-right: 8px; }
+#hud { display: flex; flex: 1; justify-content: center; white-space: nowrap; }
+#hud div { margin: 0 14px; font-size: 21px; font-weight: 800; font-variant-numeric: tabular-nums; }
+#hud small { font-size: 15px; font-weight: 600; color: #aab1d6; margin-right: 7px; }
+#stage { position: relative; flex: 1; min-height: 0; }
+#screen { position: absolute; border-radius: 12px; }
+#overlay {
+  position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+  display: flex; align-items: center; justify-content: center; background: rgba(15, 17, 32, .72);
+}
+.panel { width: 500px; padding: 26px 32px 28px; border-radius: 20px; background: #262c4a; text-align: center; }
+.panel h2 { margin: 0 0 10px; font-size: 36px; font-weight: 800; }
+.panel p { margin: 0 0 8px; font-size: 18px; line-height: 1.4; color: #d5d9f0; }
+.panel .big { font-size: 26px; font-weight: 800; color: #fff4dc; }
+.panel table { margin: 14px auto 18px; border-spacing: 0 5px; text-align: left; font-size: 17px; }
+.panel td:first-child { padding-right: 16px; font-weight: 800; text-align: right; }
+.panel td:last-child { color: #d5d9f0; }
+.row { display: flex; justify-content: center; margin-bottom: 12px; }
+.row button { flex: 1; margin: 0 4px; }
+.row button.sel { background: #fff4dc; color: #171a2b; }
+.note { min-height: 25px; }
+.go { width: 100%; margin-top: 8px; padding: 13px; font-size: 24px; color: #171a2b; }
+.go:hover { filter: brightness(1.1); }
+.second { width: 100%; margin-top: 10px; }

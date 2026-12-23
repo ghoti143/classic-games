@@ -1,0 +1,102 @@
+// Plays every game with random input in a headless browser and checks the rules that are
+// easy to break. Needs Playwright. Usage: node test/smoke.js [screenshot-folder]
+'use strict';
+const assert = require('assert'), os = require('os'), path = require('path');
+const { chromium } = require('playwright');
+
+(async () => {
+  const shots = process.argv[2];
+  const browser = await chromium.launch();
+  const errors = [];
+  const newPage = async () => {
+    const p = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+    p.on('pageerror', e => errors.push(e.stack));
+    p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
+    await p.goto('file://' + path.resolve(__dirname, '../Resources/web/index.html'));
+    return p;
+  };
+  const page = await newPage();
+  const shotOf = async (page, name) => { if (shots) await page.screenshot({ path: path.join(shots, name + '.png') }); };
+  await shotOf(page, 'menu');
+
+  const ids = await page.evaluate(() => Arcade.games.map(g => g.id));
+  assert.strictEqual(ids.length, 12);
+
+  // Random play: 4 simulated minutes per game and level.
+  // Each game gets its own page and browser context, one worker per CPU core.
+  const queue = [...ids];
+  const worker = async () => { while (queue.length) {
+    const id = queue.shift(), page = await newPage(), shot = name => shotOf(page, name);
+    await page.evaluate(i => Arcade.open(i), id);
+    await shot(id + '-start');
+    const stats = await page.evaluate(id => {
+      const out = [], info = Arcade.games.find(g => g.id === id);
+      for (const players of info.two ? [1, 2] : [1]) for (const level of [0, 1, 2]) {
+        Arcade.open(id); if (info.two) Arcade.choosePlayers(players); Arcade.chooseLevel(level); Arcade.start();
+        let overs = 0;
+        const send = (type, key) => dispatchEvent(new KeyboardEvent(type, { key, cancelable: true }));
+        const keys = ['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', ' ', 'c', 'w', 's', 'f'];
+        for (let i = 0; i < 1200; i++) {
+          const k = pick(keys);
+          send('keydown', k); Arcade.skip(0.1);
+          if (Arcade.state() === 'play' && Arcade.game().pointer) Arcade.game().pointer(pick(['down', 'move']), rand(0, 960), rand(0, 600), Math.random() < 0.1);
+          Arcade.skip(0.1); send('keyup', k);
+          if (Arcade.state() === 'over') { overs++; Arcade.start(); }
+        }
+        out.push(players + 'P ' + ['easy', 'medium', 'hard'][level] + ': ' + overs + ' overs');
+      }
+      return out;
+    }, id);
+    console.log(id.padEnd(8), stats.join(', '));
+    await shot(id + '-play');
+    await page.close();
+  } };
+  await Promise.all(Array.from({ length: Math.min(4, os.cpus().length) }, worker));
+  assert.deepStrictEqual(errors, []);
+
+  // Focused checks
+  const facts = await page.evaluate(() => {
+    const f = {}, go = (id, lv) => { Arcade.open(id); if (Arcade.games.find(g => g.id === id).two) Arcade.choosePlayers(1); Arcade.chooseLevel(lv); Arcade.start(); Arcade.skip(2); return Arcade.game(); };
+
+    const { MAP, START, solid } = Arcade.games.find(g => g.id === 'maze').map;
+    const seen = new Set(), q = [[START.c, START.r]];
+    while (q.length) {
+      const [c, r] = q.pop(), k = c + ',' + r;
+      if (seen.has(k) || !MAP[r] || solid(MAP[r][c])) continue;
+      seen.add(k); for (const [x, y] of Object.values(DIRS)) q.push([(c + x + 23) % 23, r + y]);
+    }
+    f.mazeUnreachable = MAP.reduce((n, row, r) => n + [...row].filter((ch, c) => (ch === '.' || ch === 'o') && !seen.has(c + ',' + r)).length, 0);
+
+    let g = go('blocks', 0);
+    g.grid[19] = Array(10).fill('#fff'); g.grid[19][0] = null; g.grid[18][0] = null;
+    g.spawn('I'); g.rotate(); while (g.fits(g.p.m, g.p.x - 1, g.p.y)) g.p.x--; g.key('space'); Arcade.skip(0.5);
+    f.blocksLines = g.lines;
+
+    g = go('snake', 1); Arcade.skip(20); f.snakeWall = Arcade.state();
+    g = go('snake', 0); g.food = { c: 0, r: 0 }; Arcade.skip(20); f.snakeWrap = Arcade.state();
+
+    g = go('mines', 0); let safe = 0;
+    for (let i = 0; i < 200; i++) { const m = go('mines', 2); m.pointer('down', m.x + 5, m.y + 5); if (!m.end && m.cells[0].n === 0 && m.cells.filter(c => c.mine).length === 55) safe++; }
+    f.minesFirstClickSafe = safe;
+
+    // Computer must finish its own four and block ours, at the hardest level.
+    g = go('four', 2); [35, 36, 37].forEach(i => { g.b[i] = 1; }); g.turn = 2; Arcade.skip(2); f.fourBlocks = g.b[38];
+    g = go('four', 2); [35, 36, 37].forEach(i => { g.b[i] = 2; }); g.turn = 2; Arcade.skip(4); f.fourWins = Arcade.state();
+
+    g = go('copycat', 0);
+    for (let n = 0; n < 8; n++) { Arcade.skip(12); g.seq.slice().forEach(i => g.press(i)); }
+    f.copycat = g.score;
+
+    g = go('memory', 0);
+    for (const c of g.cards) { if (!c.up) { g.flip(c); g.flip(g.cards.find(o => o !== c && o.face === c.face)); Arcade.skip(1); } }
+    f.memory = Arcade.state() + ' ' + g.tries;
+
+    go('aliens', 0); dispatchEvent(new Event('blur')); f.blur = Arcade.state();
+    return f;
+  });
+  console.log(facts);
+  assert.deepStrictEqual(facts, { mazeUnreachable: 0, blocksLines: 1, snakeWall: 'over', snakeWrap: 'play', minesFirstClickSafe: 200, fourBlocks: 1 + 1, fourWins: 'over', copycat: 8, memory: 'over 6', blur: 'paused' });
+  assert.deepStrictEqual(errors, []);
+  await browser.close();
+  console.log('ok');
+})().catch(e => { console.error(e); process.exit(1); });

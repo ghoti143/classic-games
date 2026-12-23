@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Classic Games</title>
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<main id="menu">
+  <header>
+    <h1>Classic Games</h1>
+    <button id="menuSound" class="quiet"></button>
+  </header>
+  <div id="cards"></div>
+</main>
+<section id="play" hidden>
+  <!-- The bar's right end stays empty: Kids Time Tracker floats its timer there. -->
+  <div id="bar">
+    <button id="home">Home</button>
+    <button id="pause">Pause</button>
+    <button id="sound" class="quiet"></button>
+    <div id="hud"></div>
+  </div>
+  <div id="stage">
+    <canvas id="screen"></canvas>
+    <div id="overlay" hidden></div>
+  </div>
+</section>
+<script src="js/engine.js"></script>
+<script src="js/games/blocks.js"></script>
+<script src="js/games/snake.js"></script>
+<script src="js/games/paddle.js"></script>
+<script src="js/games/bricks.js"></script>
+<script src="js/games/aliens.js"></script>
+<script src="js/games/rocks.js"></script>
+<script src="js/games/maze.js"></script>
+<script src="js/games/hop.js"></script>
+<script src="js/games/mines.js"></script>
+<script src="js/games/memory.js"></script>
+<script src="js/games/four.js"></script>
+<script src="js/games/copycat.js"></script>
+<script src="js/main.js"></script>
+</body>
+</html>
