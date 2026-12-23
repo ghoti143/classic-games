@@ -40,6 +40,9 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           test -f "ClassicGames-${GITHUB_REF_NAME#v}.pkg"
-          gh release create "$GITHUB_REF_NAME" ./*.pkg --repo "$GITHUB_REPOSITORY" --verify-tag \
-            --title "Classic Games ${GITHUB_REF_NAME#v}" \
-            --notes "For Intel and Apple Silicon Macs with macOS 11 or newer. Install steps are in the README."
+          # The release already exists if the tag was made on GitHub's "New release" page.
+          gh release view "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+              --title "Classic Games ${GITHUB_REF_NAME#v}" \
+              --notes "For Intel and Apple Silicon Macs with macOS 11 or newer. Install steps are in the README."
+          gh release upload "$GITHUB_REF_NAME" ./*.pkg --repo "$GITHUB_REPOSITORY" --clobber
