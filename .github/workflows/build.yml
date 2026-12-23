@@ -25,3 +25,21 @@ jobs:
         with:
           name: screenshots
           path: shots
+  # Pushing a tag such as v1.0.1 publishes the tested installer as a GitHub Release.
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: mac
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: ClassicGames-installer
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          test -f "ClassicGames-${GITHUB_REF_NAME#v}.pkg"
+          gh release create "$GITHUB_REF_NAME" ./*.pkg --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Classic Games ${GITHUB_REF_NAME#v}" \
+            --notes "For Intel and Apple Silicon Macs with macOS 11 or newer. Install steps are in the README."

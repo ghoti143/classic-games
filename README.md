@@ -26,8 +26,7 @@ macOS 11 or newer, Intel or Apple Silicon.
 
 ## Install
 
-1. Download the installer: open the newest green run on the [Actions page](https://github.com/ghoti143/classic-games/actions),
-   and under **Artifacts** click **ClassicGames-installer** (you need to be signed in to GitHub). Unzip it.
+1. Download `ClassicGames-<version>.pkg` from the [Releases page](https://github.com/ghoti143/classic-games/releases).
 2. Double-click the `.pkg`. It isn't signed by Apple, so macOS refuses the first time: open
    **System Settings > Privacy & Security**, scroll down and click **Open Anyway**. On macOS 14 or
    older you can instead right-click the file and choose **Open**.
@@ -43,6 +42,9 @@ With the Xcode Command Line Tools (`xcode-select --install`):
 ./build.sh      # build/Classic Games.app
 ./make-pkg.sh   # dist/ClassicGames-<version>.pkg
 ```
+
+To publish a new version, change both version numbers in `Resources/Info.plist`, commit, and push a
+matching tag such as `v1.0.1`. GitHub builds it, tests it on an Intel Mac and adds it to Releases.
 
 ## With Kids Time Tracker
 
