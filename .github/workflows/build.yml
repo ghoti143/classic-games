@@ -20,7 +20,7 @@ jobs:
           APP="/Applications/Classic Games.app"
           unzip -q dist/ClassicGames.zip -d "$RUNNER_TEMP"
           cd "$RUNNER_TEMP/ClassicGames"
-          defaults write com.family.ClassicGames savedData '{"best":{"snake:0":70}}'
+          defaults write com.family.ClassicGames savedData -string '{"best":{"snake:0":70}}'
           sudo touch "$APP/marker"
           bash install.sh                       # over the .pkg copy
           test ! -e "$APP/marker"
