@@ -6,18 +6,17 @@
   const LEVELS = ['Easy', 'Medium', 'Hard'];
   const STEP = 1 / 60;
 
-  // ---- Saved data. The Mac app keeps it; in a plain browser it falls back to localStorage.
-  const bridge = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.save;
+  // ---- Saved data, kept by the browser on this computer
   let saved = { muted: false, music: undefined, level: {}, players: {}, best: {} };
   try {
-    const text = bridge ? window.savedData : localStorage.getItem('classic-games');
+    const text = localStorage.getItem('classic-games');
     if (text) saved = Object.assign(saved, JSON.parse(text));
   } catch (e) { /* unreadable save: start fresh */ }
   // Anyone who had already turned the sound off should not be surprised by music.
   if (saved.music === undefined) saved.music = !saved.muted;
   function save() {
     const text = JSON.stringify(saved);
-    try { bridge ? bridge.postMessage(text) : localStorage.setItem('classic-games', text); } catch (e) { /* not fatal */ }
+    try { localStorage.setItem('classic-games', text); } catch (e) { /* not fatal */ }
   }
 
   // ---- State: menu, ready, count, play, paused, over

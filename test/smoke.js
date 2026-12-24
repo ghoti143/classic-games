@@ -12,7 +12,7 @@ const { chromium } = require('playwright');
     const p = await browser.newPage({ viewport: { width: 1280, height: 800 } });
     p.on('pageerror', e => errors.push(e.stack));
     p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
-    await p.goto('file://' + path.resolve(__dirname, '../Resources/web/index.html'));
+    await p.goto('file://' + path.resolve(__dirname, '../site/index.html'));
     return p;
   };
   const page = await newPage();
