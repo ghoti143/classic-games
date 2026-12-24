@@ -18,7 +18,8 @@ Twelve classic games for kids in one Mac app. Works offline, with no ads, accoun
 | Copy Cat | Simon | 1 |
 
 Every game has Easy, Medium and Hard, shows its controls before it starts, and remembers the best
-score for each level. Esc or P pauses.
+score for each level. Esc or P pauses. Sound effects and background music have separate on/off
+switches at the top of the window.
 
 ## Requirements
 

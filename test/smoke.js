@@ -97,6 +97,38 @@ const { chromium } = require('playwright');
   console.log(facts);
   assert.deepStrictEqual(facts, { mazeUnreachable: 0, blocksLines: 1, snakeWall: 'over', snakeWrap: 'play', minesFirstClickSafe: 200, fourBlocks: 1 + 1, fourWins: 'over', copycat: 8, memory: 'over 6', blur: 'paused' });
   assert.deepStrictEqual(errors, []);
+
+  // Music: right tune in the right place, its own switch, and quiet whenever play stops.
+  const tab = await newPage(), playing = () => tab.evaluate(() => Music.name);
+  const soon = name => tab.waitForFunction(n => Music.name === n, name, { timeout: 3000 });
+  await tab.click('#menuSound'); await soon('menu');   // effects off, music unaffected
+  for (const id of ids) {
+    const tune = await tab.evaluate(i => { Arcade.open(i); Arcade.start(); return Arcade.games.find(g => g.id === i).music; }, id);
+    await soon(tune);
+  }
+  await tab.evaluate(() => { Arcade.open('snake'); Arcade.start(); }); await soon('playful');
+  await tab.evaluate(() => Arcade.pause()); assert.strictEqual(await playing(), null);
+  await tab.keyboard.press('Space'); await soon('playful');
+  await tab.evaluate(() => Arcade.setAway(true)); assert.strictEqual(await playing(), null);
+  await tab.evaluate(() => { Arcade.setAway(false); Arcade.showMenu(); }); await soon('menu');
+  await tab.evaluate(() => Arcade.setAway(true)); await tab.waitForTimeout(250); assert.strictEqual(await playing(), null);
+  await tab.evaluate(() => Arcade.setAway(false)); await soon('menu');
+  await tab.click('#menuMusic'); assert.strictEqual(await playing(), null);
+  await tab.reload(); await tab.keyboard.press('ArrowRight'); await tab.waitForTimeout(250);
+  assert.deepStrictEqual(await tab.evaluate(() => [Music.on, Sound.muted, Music.name]), [false, true, null]);
+
+  // Every bar has eight steps, and the busiest bar text fits the smallest window.
+  assert(await tab.evaluate(() => Object.values(TUNES).every(t => Music.compile(t).length === 128)));
+  await tab.setViewportSize({ width: 1040, height: 632 });
+  const fit = await tab.evaluate(() => {
+    Arcade.open('bricks'); const g = Arcade.game(); g.score = 88888; g.show();
+    const small = document.createElement('div'); small.textContent = 'Best 88888'; document.getElementById('hud').append(small);
+    const box = [...document.getElementById('hud').children].map(e => e.getBoundingClientRect());
+    return [box[0].left - document.getElementById('music').getBoundingClientRect().right, 1040 - 180 - box[box.length - 1].right];
+  });
+  console.log('room beside the scores:', fit);
+  assert(fit.every(v => v >= 0));
+  assert.deepStrictEqual(errors, []);
   await browser.close();
   console.log('ok');
 })().catch(e => { console.error(e); process.exit(1); });

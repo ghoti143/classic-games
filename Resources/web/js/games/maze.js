@@ -243,7 +243,7 @@
   }
 
   Arcade.register({
-    id: 'maze', name: 'Maze Muncher', color: C.yellow, action: true, record: 'high',
+    id: 'maze', music: 'playful', name: 'Maze Muncher', color: C.yellow, action: true, record: 'high',
     goal: 'Eat every dot and stay away from the ghosts. Big dots let you eat them back!',
     keys: () => [['Arrow keys', 'move'], ['Side doors', 'pop out on the other side']],
     notes: ['Slow ghosts and 5 lives.', '3 lives.', 'Ghosts are nearly as fast as you.'],

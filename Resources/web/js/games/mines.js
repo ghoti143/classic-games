@@ -95,7 +95,7 @@
   }
 
   Arcade.register({
-    id: 'mines', name: 'Mine Finder', color: '#99d765', record: 'low', unit: ' seconds',
+    id: 'mines', music: 'calm', name: 'Mine Finder', color: '#99d765', record: 'low', unit: ' seconds',
     goal: 'Open every square that isn’t a mine. A number tells you how many mines touch it.',
     keys: () => [['Click', 'open a square'], ['Two-finger click', 'place a flag'], ['F', 'make normal clicks place flags']],
     notes: ['Small field, 10 mines.', 'Bigger field, 28 mines.', 'Huge field, 55 mines.'],

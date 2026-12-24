@@ -103,7 +103,7 @@ const Sound = {
   muted: false, ctx: null,
   /// Browsers only allow audio after a key press or click, so main.js calls this from those.
   wake() {
-    if (this.muted) return;
+    if (this.muted && !Music.on) return;
     try {
       if (!this.ctx) this.ctx = new (window.AudioContext || window.webkitAudioContext)();
       if (this.ctx.state !== 'running') this.ctx.resume();

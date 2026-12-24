@@ -118,7 +118,7 @@
   }
 
   Arcade.register({
-    id: 'snake', name: 'Snake', color: C.green, action: true, record: 'high',
+    id: 'snake', music: 'playful', name: 'Snake', color: C.green, action: true, record: 'high',
     goal: 'Eat apples to grow. Don’t bump into yourself!',
     keys: () => [['Arrow keys', 'steer'], ['Star', 'bonus points, but be quick']],
     notes: ['Slow, and you can go through the walls.', 'Faster, and the walls are solid.', 'Very fast, and the walls are solid.'],

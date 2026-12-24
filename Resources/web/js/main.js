@@ -8,11 +8,13 @@
 
   // ---- Saved data. The Mac app keeps it; in a plain browser it falls back to localStorage.
   const bridge = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.save;
-  let saved = { muted: false, level: {}, players: {}, best: {} };
+  let saved = { muted: false, music: undefined, level: {}, players: {}, best: {} };
   try {
     const text = bridge ? window.savedData : localStorage.getItem('classic-games');
     if (text) saved = Object.assign(saved, JSON.parse(text));
   } catch (e) { /* unreadable save: start fresh */ }
+  // Anyone who had already turned the sound off should not be surprised by music.
+  if (saved.music === undefined) saved.music = !saved.muted;
   function save() {
     const text = JSON.stringify(saved);
     try { bridge ? bridge.postMessage(text) : localStorage.setItem('classic-games', text); } catch (e) { /* not fatal */ }
@@ -20,6 +22,7 @@
 
   // ---- State: menu, ready, count, play, paused, over
   let state = 'menu', info = null, game = null, level = 1, players = 1;
+  let away = false;   // another app or the time tracker is in front
   let hud = {}, countdown = 0, overAt = 0, cursor = 0, acc = 0, last = 0;
   const held = new Set();
 
@@ -132,7 +135,7 @@
   }
   function pause() {
     if (state !== 'play' && state !== 'count') return;
-    state = 'paused'; held.clear(); render();
+    state = 'paused'; held.clear(); render(); playMusic();
     panel(el('h2', '', 'Paused'), goButton('Keep playing', begin),
       el('button', 'second', 'Start over', () => { build(); begin(); }),
       el('button', 'second', 'Pick another game', showMenu));
@@ -141,7 +144,7 @@
   /// result: { score?, win?, title?, text? }
   function finish(result) {
     if (state !== 'play') return;
-    state = 'over'; overAt = performance.now(); held.clear();
+    state = 'over'; overAt = performance.now(); held.clear(); playMusic();
     const old = saved.best[bestKey()];
     let note = '', record = false;
     if (players === 1) {
@@ -170,7 +173,22 @@
   function setMuted(m) {
     saved.muted = Sound.muted = m;
     for (const id of ['sound', 'menuSound']) $(id).textContent = m ? 'Sound off' : 'Sound on';
-    if (!m) { Sound.wake(); }
+    if (!m) Sound.wake();
+  }
+  function setMusic(on) {
+    saved.music = Music.on = on;
+    for (const id of ['music', 'menuMusic']) $(id).textContent = on ? 'Music on' : 'Music off';
+    if (on) Sound.wake();
+    playMusic();
+  }
+  function playMusic() {
+    const playing = state === 'play' || state === 'count';
+    Music.sync(away || state === 'paused' || state === 'over' ? null : playing ? info.music : 'menu');
+  }
+  function setAway(yes) {
+    away = yes;
+    if (yes) pause();
+    playMusic();
   }
 
   // ---- Frame loop
@@ -270,12 +288,14 @@
   addEventListener('contextmenu', e => e.preventDefault());
   addEventListener('resize', resize);
   // Covers the time tracker's lock screen too: nobody loses a life while it is up.
-  addEventListener('blur', pause);
-  document.addEventListener('visibilitychange', () => { if (document.hidden) pause(); });
+  addEventListener('blur', () => setAway(true));
+  addEventListener('focus', () => setAway(false));
+  document.addEventListener('visibilitychange', () => { if (document.hidden) setAway(true); });
 
   $('home').onclick = showMenu;
   $('pause').onclick = () => (state === 'paused' ? begin() : pause());
   $('sound').onclick = $('menuSound').onclick = e => { setMuted(!Sound.muted); save(); e.currentTarget.blur(); };
+  $('music').onclick = $('menuMusic').onclick = e => { setMusic(!Music.on); save(); e.currentTarget.blur(); };
 
   function highlight(i) {
     cursor = i;
@@ -296,12 +316,14 @@
   });
 
   Object.assign(Arcade, {
-    open, start, pause, showMenu, chooseLevel, choosePlayers,
+    open, start, pause, setAway, showMenu, chooseLevel, choosePlayers,
     state: () => state, game: () => game, hud: () => hud,
     /// For tests: run the game forward without waiting for real time.
     skip(seconds) { for (let t = 0; t < seconds; t += STEP) advance(STEP); render(); },
   });
   setMuted(saved.muted);
   showMenu();
+  setMusic(saved.music);
+  setInterval(playMusic, 100);
   requestAnimationFrame(frame);
 })();

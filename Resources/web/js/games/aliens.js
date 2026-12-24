@@ -120,7 +120,7 @@
   }
 
   Arcade.register({
-    id: 'aliens', name: 'Alien Attack', color: C.pink, action: true, record: 'high',
+    id: 'aliens', music: 'space', name: 'Alien Attack', color: C.pink, action: true, record: 'high',
     goal: 'Zap all the aliens before they land. Hide behind the walls!',
     keys: () => [['← →', 'move'], ['Space', 'shoot (hold it down)']],
     notes: ['Sleepy aliens and 5 lives.', '3 lives.', 'Fast aliens, lots of bombs.'],

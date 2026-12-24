@@ -140,7 +140,7 @@
   }
 
   Arcade.register({
-    id: 'hop', name: 'Hop Home', color: '#8cf25a', action: true, record: 'high',
+    id: 'hop', music: 'playful', name: 'Hop Home', color: '#8cf25a', action: true, record: 'high',
     goal: 'Hop over the road, ride the logs, and get 5 frogs home.',
     keys: () => [['Arrow keys', 'hop'], ['Water', 'land on logs and lily pads only']],
     notes: ['Slow traffic and 5 lives.', 'Busier road, 4 lives.', 'Fast and crowded, 3 lives.'],

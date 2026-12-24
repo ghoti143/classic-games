@@ -156,7 +156,7 @@
   }
 
   Arcade.register({
-    id: 'blocks', name: 'Block Drop', color: C.teal, action: true, record: 'high',
+    id: 'blocks', music: 'action', name: 'Block Drop', color: C.teal, action: true, record: 'high',
     goal: 'Fill a whole row and it disappears. Don’t let the pile reach the top!',
     keys: () => [['← →', 'move'], ['↑', 'turn'], ['↓', 'fall faster'], ['Space', 'drop'], ['C', 'save a piece for later']],
     notes: ['Blocks fall slowly.', 'Speeds up as you clear rows.', 'Starts fast and gets faster.'],

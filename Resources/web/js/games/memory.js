@@ -83,7 +83,7 @@
   }
 
   Arcade.register({
-    id: 'memory', name: 'Memory Match', color: '#ff8fb0', two: true, record: 'low', unit: ' tries',
+    id: 'memory', music: 'calm', name: 'Memory Match', color: '#ff8fb0', two: true, record: 'low', unit: ' tries',
     goal: 'Turn over two cards at a time and find all the pairs.',
     keys: n => [['Click', 'turn over a card'], ['Arrows + Space', 'work too']].concat(n === 2 ? [['Got a pair?', 'go again']] : []),
     notes: ['6 pairs.', '12 pairs.', '18 pairs.'],

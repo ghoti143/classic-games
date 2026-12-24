@@ -37,7 +37,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
         window.isReleasedWhenClosed = false
         window.backgroundColor = NSColor(red: 0x17 / 255, green: 0x1a / 255, blue: 0x2b / 255, alpha: 1)
         window.appearance = NSAppearance(named: .darkAqua)
-        window.contentMinSize = NSSize(width: 900, height: 620)
+        window.contentMinSize = NSSize(width: 1040, height: 660)
         window.collectionBehavior = [.fullScreenPrimary]
         window.contentView = web
         window.delegate = self
@@ -52,11 +52,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKSc
 
     func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
 
-    // Pause when another app, or the time tracker's screen, takes over.
-    func applicationDidResignActive(_ notification: Notification) { pause() }
-    func windowDidResignKey(_ notification: Notification) { pause() }
-    private func pause() {
-        if testFolder == nil { web?.evaluateJavaScript("Arcade.pause()") }
+    // Pause and go quiet when another app, or the time tracker's screen, takes over.
+    func applicationDidResignActive(_ notification: Notification) { setAway(true) }
+    func windowDidResignKey(_ notification: Notification) { setAway(true) }
+    func windowDidBecomeKey(_ notification: Notification) { setAway(false) }
+    private func setAway(_ away: Bool) {
+        if testFolder == nil { web?.evaluateJavaScript("window.Arcade && Arcade.setAway(\(away))") }
     }
 
     func userContentController(_ controller: WKUserContentController, didReceive message: WKScriptMessage) {

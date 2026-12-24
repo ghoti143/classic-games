@@ -55,7 +55,8 @@
   }
 
   Arcade.register({
-    id: 'copycat', name: 'Copy Cat', color: '#c9b8ff', record: 'high', unit: ' in a row',
+    // No music: it would drown out the notes to copy.
+    id: 'copycat', music: null, name: 'Copy Cat', color: '#c9b8ff', record: 'high', unit: ' in a row',
     goal: 'Watch the lights, then repeat them. One more is added every time!',
     keys: () => [['Arrow keys', 'press a light'], ['Click', 'works too']],
     notes: ['Slow lights.', 'Quicker lights.', 'Really quick lights.'],

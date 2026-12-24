@@ -85,7 +85,7 @@
   }
 
   Arcade.register({
-    id: 'paddle', name: 'Paddle Duel', color: C.blue, action: true, two: true, record: 'wins',
+    id: 'paddle', music: 'action', name: 'Paddle Duel', color: C.blue, action: true, two: true, record: 'wins',
     goal: 'Hit the ball past the other paddle. First to 7 wins!',
     keys: n => n === 2 ? [['W and S', 'left player'], ['↑ and ↓', 'right player']] : [['↑ and ↓', 'move'], ['Mouse', 'works too']],
     notes: ['Big paddles, slow ball.', 'A fair fight.', 'Small paddles, fast ball.'],

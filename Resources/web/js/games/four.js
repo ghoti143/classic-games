@@ -117,7 +117,7 @@
   }
 
   Arcade.register({
-    id: 'four', name: 'Four in a Row', color: '#ff7b6b', two: true, levelsOnlySolo: true, record: 'wins',
+    id: 'four', music: 'calm', name: 'Four in a Row', color: '#ff7b6b', two: true, levelsOnlySolo: true, record: 'wins',
     goal: 'Drop discs and line up four: across, down or slanted.',
     keys: () => [['Click', 'drop a disc'], ['← → and Space', 'work too']],
     notes: ['The computer makes mistakes.', 'The computer pays attention.', 'The computer plans ahead. Good luck!'],

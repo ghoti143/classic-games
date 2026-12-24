@@ -113,7 +113,7 @@
 
   const SHAPE = [1, 0.85, 1.1, 0.95, 0.8, 1.05, 1, 0.82, 1.1, 0.9, 1];
   Arcade.register({
-    id: 'rocks', name: 'Space Rocks', color: C.purple, action: true, record: 'high',
+    id: 'rocks', music: 'space', name: 'Space Rocks', color: C.purple, action: true, record: 'high',
     goal: 'Blast the big rocks into little rocks, then blast those too.',
     keys: () => [['← →', 'turn'], ['↑', 'fly forward'], ['↓', 'brake'], ['Space', 'shoot (hold it down)']],
     notes: ['Slow rocks, 5 lives and an aiming line.', '3 lives.', 'More rocks, faster rocks.'],

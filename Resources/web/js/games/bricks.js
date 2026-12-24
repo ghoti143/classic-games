@@ -127,7 +127,7 @@
   }
 
   Arcade.register({
-    id: 'bricks', name: 'Brick Breaker', color: C.orange, action: true, record: 'high',
+    id: 'bricks', music: 'action', name: 'Brick Breaker', color: C.orange, action: true, record: 'high',
     goal: 'Bounce the ball to smash every brick. Catch falling prizes!',
     keys: () => [['← →', 'move (or use the mouse)'], ['Space', 'launch the ball'], ['W  3  S  +', 'wide, 3 balls, slow, extra life']],
     notes: ['Big paddle and 5 lives.', '3 lives.', 'Small paddle, fast ball.'],
