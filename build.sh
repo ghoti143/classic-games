@@ -1,5 +1,6 @@
 #!/usr/bin/env bash
-# Builds a universal (Intel + Apple Silicon) build/Classic Games.app.
+# Builds a universal (Intel + Apple Silicon) build/Classic Games.app, and dist/ClassicGames.zip
+# with the app and the install scripts.
 # Needs only the Xcode Command Line Tools.
 set -euo pipefail
 
@@ -31,5 +32,12 @@ iconutil -c icns "$BUILD/AppIcon.iconset" -o "$APP/Contents/Resources/AppIcon.ic
 echo "==> Ad-hoc signing"
 codesign --force --sign - "$APP"
 
+echo "==> Zipping"
+mkdir -p "$BUILD/ClassicGames" "$ROOT/dist"
+ditto "$APP" "$BUILD/ClassicGames/Classic Games.app"
+cp "$ROOT"/{install,uninstall,reset}.sh "$ROOT/README.md" "$BUILD/ClassicGames/"
+ditto -c -k --keepParent --norsrc --noextattr --noacl "$BUILD/ClassicGames" "$ROOT/dist/ClassicGames.zip"
+
 echo "App: $APP"
+echo "Zip: $ROOT/dist/ClassicGames.zip"
 lipo -info "$APP/Contents/MacOS/$EXE"

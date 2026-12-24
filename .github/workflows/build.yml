@@ -10,15 +10,33 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: ./make-pkg.sh
-      - name: Install and open every game
+      - name: Install from the .pkg and open every game
         run: |
           sudo installer -pkg dist/*.pkg -target /
           mkdir -p shots
           "/Applications/Classic Games.app/Contents/MacOS/ClassicGames" --self-test "$PWD/shots"
+      - name: Install, upgrade, reset and uninstall with the scripts
+        run: |
+          APP="/Applications/Classic Games.app"
+          unzip -q dist/ClassicGames.zip -d "$RUNNER_TEMP"
+          cd "$RUNNER_TEMP/ClassicGames"
+          defaults write com.family.ClassicGames savedData '{"best":{"snake:0":70}}'
+          sudo touch "$APP/marker"
+          bash install.sh                       # over the .pkg copy
+          test ! -e "$APP/marker"
+          codesign --verify "$APP"
+          bash install.sh                       # over its own copy
+          defaults read com.family.ClassicGames savedData | grep -q 'snake:0'
+          "$APP/Contents/MacOS/ClassicGames" --self-test "$RUNNER_TEMP"
+          echo n | bash uninstall.sh
+          test ! -e "$APP"
+          defaults read com.family.ClassicGames savedData | grep -q 'snake:0'
+          bash reset.sh
+          if defaults read com.family.ClassicGames savedData; then exit 1; fi
       - uses: actions/upload-artifact@v4
         with:
           name: ClassicGames-installer
-          path: dist/*.pkg
+          path: dist/*
           if-no-files-found: error
       - uses: actions/upload-artifact@v4
         if: always()
@@ -45,4 +63,4 @@ jobs:
             gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
               --title "Classic Games ${GITHUB_REF_NAME#v}" \
               --notes "For Intel and Apple Silicon Macs with macOS 11 or newer. Install steps are in the README."
-          gh release upload "$GITHUB_REF_NAME" ./*.pkg --repo "$GITHUB_REPOSITORY" --clobber
+          gh release upload "$GITHUB_REF_NAME" ./*.pkg ./*.zip --repo "$GITHUB_REPOSITORY" --clobber

@@ -27,20 +27,27 @@ macOS 11 or newer, Intel or Apple Silicon.
 
 ## Install
 
-1. Download `ClassicGames-<version>.pkg` from the [Releases page](https://github.com/ghoti143/classic-games/releases).
-2. Double-click the `.pkg`. It isn't signed by Apple, so macOS refuses the first time: open
-   **System Settings > Privacy & Security**, scroll down and click **Open Anyway**. On macOS 14 or
-   older you can instead right-click the file and choose **Open**.
-3. **Classic Games** is now in Applications, for every account on the Mac.
+1. Download `ClassicGames.zip` from the [Releases page](https://github.com/ghoti143/classic-games/releases)
+   and unzip it.
+2. Open Terminal, type `bash ` (with a space), drag `install.sh` from the unzipped folder into the
+   window, and press Return.
 
-To uninstall, drag it to the Trash.
+It installs to `/Applications`, or to `~/Applications` if you can't use an admin password. Run it
+again with a newer download to upgrade; best scores are kept.
+
+There is also a `.pkg` installer. It isn't signed by Apple, so macOS refuses the first time: open
+**System Settings > Privacy & Security**, scroll down and click **Open Anyway**.
+
+- `uninstall.sh` removes the app and asks whether to delete the scores.
+- `reset.sh` clears the best scores for the account you are logged in to.
 
 ## Build it yourself
 
 With the Xcode Command Line Tools (`xcode-select --install`):
 
 ```
-./build.sh      # build/Classic Games.app
+./install.sh    # builds if needed, then installs
+./build.sh      # build/Classic Games.app and dist/ClassicGames.zip
 ./make-pkg.sh   # dist/ClassicGames-<version>.pkg
 ```
 
