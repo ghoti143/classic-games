@@ -1,6 +1,7 @@
 'use strict';
 (() => {
-  const BW = 74, BH = 26, X = 36, Y = 50, R = 8, PY = 560;
+  const BH = 26, Y = 50, R = 8;
+  let W = 960, H = 600, BW = 74, X = 36, PY = 560;   // the constructor picks the shape
   const COLORS = { r: C.red, o: C.orange, y: C.yellow, g: C.green, b: C.blue, p: C.purple, k: C.pink, s: '#9aa3c7' };
   const POWERS = { wide: [C.blue, 'W'], balls: [C.pink, '3'], slow: [C.green, 'S'], life: [C.red, '+'] };
   // 12 columns. 's' bricks take two hits.
@@ -16,8 +17,9 @@
   class Game {
     constructor(env) {
       this.env = env;
+      [W, H, BW, X, PY] = env.tall ? [600, 840, 48, 12, 780] : [960, 600, 74, 36, 560];
       this.lives = env.byLevel(5, 3, 3); this.score = 0; this.stage = 0;
-      this.px = 480; this.fx = new Particles(); this.mouse = null;
+      this.px = W / 2; this.fx = new Particles(); this.mouse = null;
       this.load();
     }
     load() {
@@ -33,28 +35,31 @@
       this.show();
     }
     show() { this.env.hud({ Score: this.score, Lives: this.lives, Stage: this.stage + 1 }); }
-    get pw() { return this.env.byLevel(150, 120, 95) * (this.wide > 0 ? 1.5 : 1); }
+    get pw() { return this.env.byLevel(150, 120, 95) * (W < 900 ? 0.85 : 1) * (this.wide > 0 ? 1.5 : 1); }
     get speed() { return (this.env.byLevel(340, 430, 520) + Math.min(this.stage * 20, 120)) * (this.slow > 0 ? 0.65 : 1); }
     launch() {
       for (const b of this.balls) if (b.stuck) { b.stuck = false; this.aim(b, rand(-0.4, 0.4)); Sound.blip(); }
     }
     aim(b, a) { b.vx = Math.sin(a); b.vy = -Math.cos(a); }
     key(k, dir) { if (k === 'space' || dir === 'up') this.launch(); }
-    pointer(type, x) { this.mouse = x; if (type === 'down') this.launch(); }
+    pointer(type, x) {
+      if (type === 'up' || type === 'cancel') return;
+      this.mouse = x; if (type === 'down') this.launch();
+    }
     update(dt) {
       this.fx.update(dt);
       this.wide -= dt; this.slow -= dt;
       const m = (this.env.held('right') ? 1 : 0) - (this.env.held('left') ? 1 : 0);
       if (m) { this.px += m * 720 * dt; this.mouse = null; }
       else if (this.mouse !== null) this.px = this.mouse;
-      this.px = clamp(this.px, this.pw / 2 + 6, 954 - this.pw / 2);
+      this.px = clamp(this.px, this.pw / 2 + 6, W - 6 - this.pw / 2);
 
       const steps = Math.ceil(this.speed * dt / 5), d = this.speed * dt / steps;
       for (const b of this.balls) {
         if (b.stuck) { b.x = this.px; b.y = PY - R; continue; }
         for (let i = 0; i < steps; i++) {
           b.x += b.vx * d;
-          if (b.x < R && b.vx < 0 || b.x > 960 - R && b.vx > 0) { b.vx *= -1; Sound.tick(); }
+          if (b.x < R && b.vx < 0 || b.x > W - R && b.vx > 0) { b.vx *= -1; Sound.tick(); }
           if (this.hit(b)) { b.vx *= -1; b.x += b.vx * d; }
           b.y += b.vy * d;
           if (b.y < R && b.vy < 0) { b.vy *= -1; Sound.tick(); }
@@ -65,12 +70,12 @@
           }
         }
       }
-      this.balls = this.balls.filter(b => b.y < 620);
+      this.balls = this.balls.filter(b => b.y < H + 20);
       for (const p of this.drops) {
         p.y += 150 * dt;
-        if (p.y > PY - 12 && p.y < PY + 24 && Math.abs(p.x - this.px) < this.pw / 2 + 14) { p.y = 999; this.power(p.kind); }
+        if (p.y > PY - 12 && p.y < PY + 24 && Math.abs(p.x - this.px) < this.pw / 2 + 14) { p.y = 9999; this.power(p.kind); }
       }
-      this.drops = this.drops.filter(p => p.y < 620);
+      this.drops = this.drops.filter(p => p.y < H + 20);
 
       if (!this.bricks.length) {
         this.stage++; this.score += 200; Sound.win(); this.load();
@@ -122,7 +127,7 @@
       }
       for (const b of this.balls) Draw.circle(ctx, b.x, b.y, R, C.yellow);
       this.fx.draw(ctx);
-      if (this.balls.some(b => b.stuck)) Draw.text(ctx, 'Press Space or click to launch', 480, 400, 24, C.dim);
+      if (this.balls.some(b => b.stuck)) Draw.text(ctx, this.env.touch ? 'Tap to launch' : 'Press Space or click to launch', W / 2, 400, 24, C.dim);
     }
   }
 
@@ -130,6 +135,8 @@
     id: 'bricks', music: 'action', name: 'Brick Breaker', color: C.orange, action: true, record: 'high',
     goal: 'Bounce the ball to smash every brick. Catch falling prizes!',
     keys: () => [['← →', 'move (or use the mouse)'], ['Space', 'launch the ball'], ['W  3  S  +', 'wide, 3 balls, slow, extra life']],
+    touch: () => [['Slide', 'slide your finger to move'], ['Tap', 'launch the ball'], ['W  3  S  +', 'wide, 3 balls, slow, extra life']],
+    view: env => env.tall ? [0, 0, 600, 840] : null,
     notes: ['Big paddle and 5 lives.', '3 lives.', 'Small paddle, fast ball.'],
     create: env => new Game(env),
     icon(ctx) {

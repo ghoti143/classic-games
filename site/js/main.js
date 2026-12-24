@@ -24,11 +24,35 @@
   let away = false;   // another app or the time tracker is in front
   let hud = {}, countdown = 0, overAt = 0, cursor = 0, acc = 0, last = 0;
   const held = new Set();
+  // Touch is on from the start on phones and tablets, or after the first tap elsewhere.
+  let touch = matchMedia('(pointer: coarse)').matches, tall = false;
+  // What the device is called only changes the wording; whether fingers work is tested, not guessed.
+  const device = (() => {
+    const ua = navigator.userAgent;
+    if (/iPhone|iPod/.test(ua)) return 'iPhone';
+    if (/iPad/.test(ua) || /Macintosh/.test(ua) && navigator.maxTouchPoints > 1) return 'iPad';   // iPads say they are Macs
+    if (/Android/.test(ua)) return 'Android';
+    if (/CrOS/.test(ua)) return 'Chromebook';
+    return /Macintosh/.test(ua) ? 'Mac' : 'computer';
+  })();
+  const TIPS = {
+    iPhone: ['To play full screen, tap Share, then Add to Home Screen.', 'No sound? Turn off silent mode.'],
+    iPad: ['To play full screen, tap Share, then Add to Home Screen.', 'No sound? Turn off silent mode.'],
+    Android: ['To play full screen, open the browser menu and tap Add to Home screen.', 'No sound? Turn up the media volume.'],
+    other: ['Pick a game with the mouse, or use the arrow keys and Enter.'],
+  };
+  function showTip() {
+    const full = navigator.standalone || matchMedia('(display-mode: standalone)').matches, tips = TIPS[device] || TIPS.other;
+    $('tip').textContent = (full && tips.length > 1 ? tips.slice(1) : tips).join(' ');
+  }
+  let view = [0, 0, 960, 600];   // the part of the board on screen: x, y, width, height
 
   // What a game can use from the outside world.
   const env = {
     get level() { return level; },
     get players() { return players; },
+    get tall() { return tall; },
+    get touch() { return touch; },
     byLevel(easy, medium, hard) { return [easy, medium, hard][level]; },
     held(dir) { return held.has(dir) || held.has({ left: 'a', right: 'd', up: 'w', down: 's' }[dir]); },
     raw(k) { return held.has(k); },
@@ -82,8 +106,8 @@
   }
 
   function showMenu() {
-    state = 'menu'; game = null; held.clear();
-    $('play').hidden = true; $('menu').hidden = false;
+    state = 'menu'; game = null; release();
+    $('play').hidden = true; $('menu').hidden = false; $('menu').scrollTop = 0;
     highlight(cursor);
   }
 
@@ -97,7 +121,10 @@
   }
 
   function build() {
-    hud = {}; held.clear();
+    hud = {}; release();
+    tall = innerHeight > innerWidth;
+    view = (info.view && info.view(env)) || [0, 0, 960, 600];
+    buildPads();
     game = info.create(env);
     showHud(); resize();
   }
@@ -106,7 +133,7 @@
     state = 'ready';
     build();
     const keys = el('table');
-    for (const [k, what] of info.keys(players)) {
+    for (const [k, what] of (touch ? info.touch : info.keys)(players, tall, device)) {
       const tr = el('tr');
       tr.append(el('td', '', k), el('td', '', what));
       keys.append(tr);
@@ -127,14 +154,14 @@
     begin();
   }
   function begin() {
-    overlay.hidden = true; held.clear(); acc = 0;
+    overlay.hidden = true; release(); acc = 0;
     if (document.activeElement) document.activeElement.blur();
     state = info.action ? 'count' : 'play';
     countdown = 1.8;
   }
   function pause() {
     if (state !== 'play' && state !== 'count') return;
-    state = 'paused'; held.clear(); render(); playMusic();
+    state = 'paused'; release(); render(); playMusic();
     panel(el('h2', '', 'Paused'), goButton('Keep playing', begin),
       el('button', 'second', 'Start over', () => { build(); begin(); }),
       el('button', 'second', 'Pick another game', showMenu));
@@ -143,7 +170,7 @@
   /// result: { score?, win?, title?, text? }
   function finish(result) {
     if (state !== 'play') return;
-    state = 'over'; overAt = performance.now(); held.clear(); playMusic();
+    state = 'over'; overAt = performance.now(); release(); playMusic();
     const old = saved.best[bestKey()];
     let note = '', record = false;
     if (players === 1) {
@@ -194,26 +221,27 @@
   function resize() {
     if (state === 'menu') return;
     const area = $('stage').getBoundingClientRect();
-    const scale = Math.min((area.width - 24) / Arcade.W, (area.height - 14) / Arcade.H);
-    const w = Math.floor(Arcade.W * scale), h = Math.floor(Arcade.H * scale);
+    const small = innerWidth < 1000 || innerHeight < 520, gapX = small ? 8 : 24, gapY = small ? 4 : 14;
+    const scale = Math.max(0.1, Math.min((area.width - gapX) / view[2], (area.height - gapY) / view[3]));
+    const w = Math.floor(view[2] * scale), h = Math.floor(view[3] * scale);
     // Cap the pixel count: a full Retina canvas is a lot of work for an old Intel GPU.
-    const ratio = Math.min(window.devicePixelRatio || 1, 2, 1920 / w);
+    const ratio = Math.min(window.devicePixelRatio || 1, 2, 1920 / Math.max(w, h));
     canvas.width = Math.round(w * ratio); canvas.height = Math.round(h * ratio);
     canvas.style.width = w + 'px'; canvas.style.height = h + 'px';
     canvas.style.left = Math.floor((area.width - w) / 2) + 'px';
-    canvas.style.top = Math.floor((area.height - 14 - h) / 2) + 'px';
+    canvas.style.top = Math.floor((area.height - gapY - h) / 2) + 'px';
     render();
   }
   function render() {
     if (!game) return;
-    const s = canvas.width / Arcade.W;
-    ctx.setTransform(s, 0, 0, s, 0, 0);
+    const s = canvas.width / view[2];
+    ctx.setTransform(s, 0, 0, s, -view[0] * s, -view[1] * s);
     ctx.globalAlpha = 1;
     game.draw(ctx);
     if (state === 'count') {
-      const n = Math.ceil(countdown / 0.6);
-      Draw.circle(ctx, 480, 300, 62, 'rgba(15,17,32,.8)');
-      Draw.text(ctx, String(n), 480, 303, 72, C.cream);
+      const n = Math.ceil(countdown / 0.6), x = view[0] + view[2] / 2, y = view[1] + view[3] / 2;
+      Draw.circle(ctx, x, y, 62, 'rgba(15,17,32,.8)');
+      Draw.text(ctx, String(n), x, y + 3, 72, C.cream);
     }
   }
   function advance(dt) {
@@ -248,8 +276,9 @@
     const yes = k === 'enter' || k === 'space';
     if (state === 'menu') {
       if (dir) {
-        const c = cursor % 4 + DIRS[dir][0], r = Math.floor(cursor / 4) + DIRS[dir][1];
-        if (c >= 0 && c < 4 && r >= 0 && r < 3) { highlight(r * 4 + c); Sound.tick(); }
+        const n = getComputedStyle($('cards')).gridTemplateColumns.split(' ').length;
+        const c = cursor % n + DIRS[dir][0], r = Math.floor(cursor / n) + DIRS[dir][1];
+        if (c >= 0 && c < n && r >= 0 && r * n < 12) { highlight(r * n + c); Sound.tick(); }
       } else if (yes && !e.repeat) open(Arcade.games[cursor].id);
     } else if (state === 'ready') {
       if (dir === 'left' || dir === 'right') {
@@ -274,22 +303,163 @@
   });
   addEventListener('keyup', e => held.delete(NAMES[e.key] || e.key.toLowerCase()));
 
-  function pointer(type) {
-    return e => {
-      if (state !== 'play' || !game.pointer) return;
-      const r = canvas.getBoundingClientRect(), s = Arcade.W / r.width;
-      game.pointer(type, (e.clientX - r.left) * s, (e.clientY - r.top) * s, e.button === 2 || e.ctrlKey);
-    };
+  /// Mouse and fingers on the board. Games get (type, x, y, second button?, finger id, is touch).
+  function pointer(type, e) {
+    if (state !== 'play' || !game.pointer) return;
+    const r = canvas.getBoundingClientRect(), s = view[2] / r.width;
+    game.pointer(type, view[0] + (e.clientX - r.left) * s, view[1] + (e.clientY - r.top) * s,
+      e.button === 2 || e.ctrlKey, e.pointerId, e.pointerType !== 'mouse');
   }
-  addEventListener('mousedown', () => Sound.wake());
-  canvas.addEventListener('mousedown', pointer('down'));
-  addEventListener('mousemove', pointer('move'));
+
+  // Swiping anywhere on the board works as arrow keys in the games that ask for it.
+  let swipe = null;
+  function swipeMove(e) {
+    if (!swipe || swipe.id !== e.pointerId || state !== 'play') return;
+    const dx = e.clientX - swipe.x, dy = e.clientY - swipe.y;
+    if (Math.max(Math.abs(dx), Math.abs(dy)) < 22 || swipe.done && info.swipe === 'once') return;
+    const dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
+    swipe.x = e.clientX; swipe.y = e.clientY; swipe.done = true;
+    game.key(dir, dir, false);
+  }
+
+  // Touch gestures for games with a gesture(type, g) method. Types: start, slide, tap, double,
+  // hold, flick, end. g.mx/my: how far since the last event; g.dx/dy: since the start (board units).
+  let touching = null, lastTap = null;
+  function gesture(type, e) {
+    if (type === 'down') {
+      if (touching || state !== 'play' || !game.gesture) return;
+      touching = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY, moved: false, path: [] };
+      touching.timer = setTimeout(() => {
+        if (touching && !touching.moved && state === 'play') { touching.held = true; game.gesture('hold', {}); }
+      }, 450);
+      game.gesture('start', {});
+      return;
+    }
+    const f = touching;
+    if (!f || f.id !== e.pointerId) return;
+    const s = view[2] / canvas.getBoundingClientRect().width, dx = e.clientX - f.x0, dy = e.clientY - f.y0;
+    f.path = f.path.filter(p => e.timeStamp - p.t < 150);
+    if (type === 'move') f.path.push({ t: e.timeStamp, x: e.clientX, y: e.clientY });
+    if (type === 'move') {
+      if (!f.moved && Math.hypot(dx, dy) < 10) return;
+      f.moved = true;
+      const g = { mx: (e.clientX - f.x) * s, my: (e.clientY - f.y) * s, dx: dx * s, dy: dy * s };
+      f.x = e.clientX; f.y = e.clientY;
+      if (state === 'play' && !f.held) game.gesture('slide', g);
+      return;
+    }
+    const now = performance.now();
+    endTouch();
+    if (state !== 'play') return;
+    if (type === 'up' && !f.held) {
+      if (f.moved) {
+        // A flick is judged by the last moment before lifting, so it can end a slower slide.
+        const from = f.path[0] || { t: e.timeStamp, x: e.clientX, y: e.clientY };
+        const fx = e.clientX - from.x, fy = e.clientY - from.y, far = Math.max(Math.abs(fx), Math.abs(fy));
+        if (far > 25 && far / (e.timeStamp - from.t) > 0.5) {
+          game.gesture('flick', { dir: Math.abs(fx) > Math.abs(fy) ? (fx > 0 ? 'right' : 'left') : fy > 0 ? 'down' : 'up' });
+        }
+      } else {
+        const again = lastTap && now - lastTap.t < 320 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 40;
+        lastTap = again ? null : { t: now, x: e.clientX, y: e.clientY };
+        game.gesture(again ? 'double' : 'tap', {});
+      }
+    }
+    if (state === 'play') game.gesture('end', {});
+  }
+  function endTouch() {
+    if (touching) clearTimeout(touching.timer);
+    touching = null;
+  }
+
+  // On-screen buttons. A thumb may slide from one to the next without lifting.
+  const fingers = new Map();   // finger id -> button under it
+  function press(id, button) {
+    const old = fingers.get(id);
+    if (old === button) return;
+    if (old) {
+      fingers.delete(id);
+      if (![...fingers.values()].includes(old)) { old.classList.remove('down'); held.delete(old.dataset.k); }
+    }
+    if (!button) return;
+    fingers.set(id, button);
+    button.classList.add('down');
+    held.add(button.dataset.k);
+    if (state === 'play') game.key(button.dataset.k, DIRS[button.dataset.k] ? button.dataset.k : null, false);
+  }
+  function release() {
+    for (const b of fingers.values()) b.classList.remove('down');
+    fingers.clear(); held.clear(); swipe = null;
+    if (touching && game && game.gesture) game.gesture('end', {});
+    endTouch();
+  }
+  const padAt = e => { const at = document.elementFromPoint(e.clientX, e.clientY); return at && at.closest('.pad button'); };
+  function padButton([k, label, cls]) {
+    const b = el('button', cls || '');
+    b.dataset.k = k; b.tabIndex = -1;
+    if (label) b.textContent = label;
+    else {
+      const turn = { up: 0, right: 90, down: 180, left: 270 }[k];
+      b.innerHTML = '<svg viewBox="0 0 24 24"><path transform="rotate(' + turn + ' 12 12)" d="M12 4 L22 19 H2 Z"/></svg>';
+      b.setAttribute('aria-label', k);
+    }
+    return b;
+  }
+  const CROSS = [['up', '', 'up'], ['left', '', 'left'], ['down', '', 'down-key'], ['right', '', 'right']];
+  function buildPads() {
+    const pads = (touch && info.pads) || null, cross = pads === 'cross';
+    $('field').className = pads ? (cross ? 'pads solo' : 'pads') : '';
+    $('padL').className = cross ? 'pad cross' : 'pad';
+    $('padL').textContent = $('padR').textContent = '';
+    if (!pads) return;
+    $('padL').append(...(cross ? CROSS : pads[0]).map(padButton));
+    if (!cross) $('padR').append(...pads[1].map(padButton));
+  }
+  function setTouch() {
+    if (touch) return;
+    touch = true;
+    document.body.classList.add('touch');
+    if (state === 'ready') ready(); else if (state !== 'menu') { buildPads(); resize(); }
+  }
+
+  addEventListener('pointerdown', e => {
+    if (e.pointerType !== 'mouse') setTouch();
+    if (away) setAway(false);
+    const button = padAt(e);
+    if (button) press(e.pointerId, button);
+    else if ($('stage').contains(e.target)) {
+      if (info.swipe && e.pointerType !== 'mouse') swipe = { id: e.pointerId, x: e.clientX, y: e.clientY };
+      if (e.pointerType !== 'mouse') gesture('down', e);
+      pointer('down', e);
+    }
+  });
+  addEventListener('pointermove', e => {
+    if (fingers.has(e.pointerId)) { press(e.pointerId, padAt(e) || fingers.get(e.pointerId)); return; }
+    swipeMove(e);
+    gesture('move', e);
+    pointer('move', e);
+  });
+  for (const type of ['pointerup', 'pointercancel']) addEventListener(type, e => {
+    if (fingers.has(e.pointerId)) { press(e.pointerId, null); return; }
+    if (swipe && swipe.id === e.pointerId) {
+      if (type === 'pointerup' && !swipe.done && info.tap && state === 'play') game.key(info.tap, info.tap, false);
+      swipe = null;
+    }
+    gesture(type === 'pointerup' ? 'up' : 'cancel', e);
+    pointer(type === 'pointerup' ? 'up' : 'cancel', e);
+  });
+  // iPhones only allow sound once a finger lifts, so try on every kind of press.
+  for (const type of ['mousedown', 'pointerup', 'touchend', 'click']) addEventListener(type, () => Sound.wake());
+  document.addEventListener('gesturestart', e => e.preventDefault());   // no pinch zoom on iPads
   addEventListener('contextmenu', e => e.preventDefault());
-  addEventListener('resize', resize);
+  addEventListener('resize', () => {
+    // Turning the phone before starting picks the board for the new shape; mid-game it just refits.
+    if (state === 'ready' && tall !== innerHeight > innerWidth) ready(); else resize();
+  });
   // Covers the time tracker's lock screen too: nobody loses a life while it is up.
   addEventListener('blur', () => setAway(true));
   addEventListener('focus', () => setAway(false));
-  document.addEventListener('visibilitychange', () => { if (document.hidden) setAway(true); });
+  document.addEventListener('visibilitychange', () => { setAway(document.hidden); });
 
   $('home').onclick = showMenu;
   $('pause').onclick = () => (state === 'paused' ? begin() : pause());
@@ -316,10 +486,12 @@
 
   Object.assign(Arcade, {
     open, start, pause, setAway, showMenu, chooseLevel, choosePlayers,
-    state: () => state, game: () => game, hud: () => hud,
+    state: () => state, game: () => game, view: () => view, hud: () => hud,
     /// For tests: run the game forward without waiting for real time.
     skip(seconds) { for (let t = 0; t < seconds; t += STEP) advance(STEP); render(); },
   });
+  document.body.classList.toggle('touch', touch);
+  showTip();
   setMuted(saved.muted);
   showMenu();
   setMusic(saved.music);

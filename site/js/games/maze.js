@@ -75,7 +75,7 @@
     constructor(env) {
       this.env = env;
       this.score = 0; this.lives = env.byLevel(5, 3, 3); this.stage = 0; this.fx = new Particles();
-      this.bg = Draw.layer(Arcade.W, Arcade.H, ctx => {
+      this.bg = Draw.layer(960, 600, ctx => {
         Draw.bg(ctx, C.deep);
         ctx.lineCap = 'round';
         // Walls as thick rounded lines between neighbouring wall squares, twice for an outline.
@@ -220,7 +220,7 @@
     }
 
     draw(ctx) {
-      ctx.drawImage(this.bg, 0, 0, Arcade.W, Arcade.H);
+      ctx.drawImage(this.bg, 0, 0, 960, 600);
       const pulse = 7 + Math.sin(this.clock * 7) * 2;
       this.dots.forEach((row, r) => row.forEach((dot, c) => {
         if (dot === '.') { ctx.fillStyle = '#ffe3b0'; ctx.fillRect(px(c) - 2.5, py(r) - 2.5, 5, 5); }
@@ -246,6 +246,9 @@
     id: 'maze', music: 'playful', name: 'Maze Muncher', color: C.yellow, action: true, record: 'high',
     goal: 'Eat every dot and stay away from the ghosts. Big dots let you eat them back!',
     keys: () => [['Arrow keys', 'move'], ['Side doors', 'pop out on the other side']],
+    touch: () => [['Swipe', 'move (the arrows work too)'], ['Side doors', 'pop out on the other side']],
+    pads: 'cross', swipe: 'many',
+    view: env => env.tall || env.touch ? [82, 0, 796, 600] : null,
     notes: ['Slow ghosts and 5 lives.', '3 lives.', 'Ghosts are nearly as fast as you.'],
     create: env => new Game(env),
     map: { MAP, START, solid },

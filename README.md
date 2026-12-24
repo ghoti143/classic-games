@@ -23,8 +23,10 @@ Every game has Easy, Medium and Hard, shows its controls before it starts, and r
 score for each level. Esc or P pauses. Sound effects and background music have separate on/off
 switches at the top of the page.
 
-Games need a keyboard; any recent Safari, Chrome, Edge or Firefox will do (Safari 14 or newer on an old
-Mac). Best scores are kept by the browser, so each computer account and browser has its own, and
+Works on computers, phones and tablets, upright or sideways, in any recent Safari, Chrome, Edge or
+Firefox (Safari 14 or newer). On a touch screen there are on-screen buttons, and gestures on the board
+itself: slide, tap, double-tap, hold and flick. Each game lists its controls for the device before it
+starts. Best scores are kept by the browser, so each computer account and browser has its own, and
 clearing website data clears them.
 
 ## With Kids Time Tracker
@@ -37,4 +39,5 @@ Games pause by themselves when the tracker's screen appears.
 `site/index.html` in a browser to try a change. Pushing to `main` publishes it. To add a game, copy a
 file in `site/js/games` and list it in `index.html`.
 
-`node test/smoke.js` plays every game with random input (needs Playwright).
+`node test/smoke.js` plays every game with random input, and `node test/mobile.js` checks phone and
+tablet layouts and touch controls (both need Playwright).

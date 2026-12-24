@@ -1,6 +1,7 @@
 'use strict';
 (() => {
-  const COLS = 24, ROWS = 15, S = 38, X = 24, Y = 15;
+  const S = 38;
+  let COLS = 24, ROWS = 15, X = 24, Y = 15;   // the constructor picks the board's shape
   const cx = c => X + (c + 0.5) * S, cy = r => Y + (r + 0.5) * S;
 
   function apple(ctx, x, y, r) {
@@ -22,6 +23,7 @@
   class Game {
     constructor(env) {
       this.env = env;
+      [COLS, ROWS, X, Y] = env.tall ? [15, 16, 14, 14] : [24, 15, 24, 15];
       this.wrap = env.level === 0;
       this.body = [6, 5, 4, 3].map(c => ({ c, r: 7 }));
       this.tail = { c: 2, r: 7 };
@@ -30,7 +32,7 @@
       this.fx = new Particles();
       this.food = this.spot();
       this.show();
-      this.bg = Draw.layer(Arcade.W, Arcade.H, ctx => {
+      this.bg = Draw.layer(960, 640, ctx => {
         Draw.bg(ctx, this.wrap ? '#2f7d46' : '#6b4a2f');
         for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
           ctx.fillStyle = (r + c) % 2 ? '#a6d95b' : '#9bd04f';
@@ -86,7 +88,7 @@
       this.show();
     }
     draw(ctx) {
-      ctx.drawImage(this.bg, 0, 0, Arcade.W, Arcade.H);
+      ctx.drawImage(this.bg, 0, 0, 960, 640);
       apple(ctx, cx(this.food.c), cy(this.food.r) + 2, 15);
       if (this.star && (this.star.t > 2 || this.star.t % 0.3 > 0.12)) Draw.star(ctx, cx(this.star.c), cy(this.star.r), 18, C.yellow);
       ctx.save();
@@ -121,6 +123,9 @@
     id: 'snake', music: 'playful', name: 'Snake', color: C.green, action: true, record: 'high',
     goal: 'Eat apples to grow. Don’t bump into yourself!',
     keys: () => [['Arrow keys', 'steer'], ['Star', 'bonus points, but be quick']],
+    touch: () => [['Swipe', 'steer (the arrows work too)'], ['Star', 'bonus points, but be quick']],
+    pads: 'cross', swipe: 'many',
+    view: env => env.tall ? [0, 0, 598, 636] : null,
     notes: ['Slow, and you can go through the walls.', 'Faster, and the walls are solid.', 'Very fast, and the walls are solid.'],
     create: env => new Game(env),
     icon(ctx) {

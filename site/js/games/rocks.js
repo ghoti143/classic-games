@@ -1,6 +1,7 @@
 'use strict';
 (() => {
-  const W = 960, H = 600, SIZES = [0, 17, 31, 52], POINTS = [0, 100, 50, 20], TINTS = ['#b9a48c', '#a893c4', '#8fb0b8'];
+  let W = 960, H = 600;   // the constructor picks the shape
+  const SIZES = [0, 17, 31, 52], POINTS = [0, 100, 50, 20], TINTS = ['#b9a48c', '#a893c4', '#8fb0b8'];
   const wrap = p => { p.x = (p.x + W) % W; p.y = (p.y + H) % H; };
   /// Shortest distance on a screen whose edges join up.
   const gap = (a, b) => {
@@ -26,13 +27,14 @@
   class Game {
     constructor(env) {
       this.env = env;
+      [W, H] = env.tall ? [640, 760] : [960, 600];
       this.score = 0; this.wave = 0; this.lives = env.byLevel(5, 3, 3); this.nextLife = 3000;
-      this.fx = new Particles(); this.shots = []; this.reload = 0;
+      this.fx = new Particles(); this.aim = null; this.zoom = 0; this.shots = []; this.reload = 0;
       this.stars = Array.from({ length: 70 }, () => [rand(0, W), rand(0, H), rand(1, 2.5)]);
       this.place(); this.load();
     }
     show() { this.env.hud({ Score: this.score, Lives: this.lives, Wave: this.wave + 1 }); }
-    place() { this.s = { x: 480, y: 300, vx: 0, vy: 0, a: -Math.PI / 2 }; this.safe = 3; }
+    place() { this.s = { x: W / 2, y: H / 2, vx: 0, vy: 0, a: -Math.PI / 2 }; this.safe = 3; }
     add(x, y, size) {
       const a = rand(0, 7), v = rand(0.6, 1.2) * this.env.byLevel(38, 58, 78) * (1 + (3 - size) * 0.45) * (1 + this.wave * 0.06);
       this.rocks.push({ x, y, size, vx: Math.cos(a) * v, vy: Math.sin(a) * v, a, spin: rand(-1, 1), shape: outline(), color: pick(TINTS) });
@@ -53,12 +55,23 @@
       this.reload = 0.2; Sound.shoot();
     }
     key(k) { if (k === 'space') this.fire(); }
+    gesture(type, g) {
+      if (type === 'slide' && Math.hypot(g.dx, g.dy) > 20) this.aim = Math.atan2(g.dy, g.dx);
+      if (type === 'end') this.aim = null;
+      if (type === 'tap' || type === 'double') this.fire();
+      if (type === 'double') { this.s.vx += Math.cos(this.s.a) * 240; this.s.vy += Math.sin(this.s.a) * 240; this.zoom = 0.3; Sound.tone(120, 0.25, { to: 300 }); }
+    }
     update(dt) {
       const e = this.env, s = this.s;
       this.fx.update(dt); this.reload -= dt; this.safe -= dt;
       s.a += ((e.held('right') ? 1 : 0) - (e.held('left') ? 1 : 0)) * 4 * dt;
-      this.thrust = e.held('up');
-      if (this.thrust) { s.vx += Math.cos(s.a) * 380 * dt; s.vy += Math.sin(s.a) * 380 * dt; }
+      if (typeof this.aim === 'number') {
+        const off = Math.atan2(Math.sin(this.aim - s.a), Math.cos(this.aim - s.a));   // shortest way round
+        s.a += clamp(off, -7 * dt, 7 * dt);
+      }
+      this.zoom -= dt;
+      this.thrust = e.held('up') || this.zoom > 0;
+      if (e.held('up')) { s.vx += Math.cos(s.a) * 380 * dt; s.vy += Math.sin(s.a) * 380 * dt; }
       // Easy has strong brakes in space, so the ship does not drift away.
       const drag = Math.pow(e.byLevel(0.2, 0.5, 0.7) * (e.held('down') ? 0.05 : 1), dt), v = Math.hypot(s.vx, s.vy), top = v > 420 ? 420 / v : 1;
       s.vx *= drag * top; s.vy *= drag * top;
@@ -116,6 +129,9 @@
     id: 'rocks', music: 'space', name: 'Space Rocks', color: C.purple, action: true, record: 'high',
     goal: 'Blast the big rocks into little rocks, then blast those too.',
     keys: () => [['← →', 'turn'], ['↑', 'fly forward'], ['↓', 'brake'], ['Space', 'shoot (hold it down)']],
+    touch: () => [['Slide', 'point the ship that way'], ['Tap', 'shoot'], ['Double-tap', 'zoom forward'], ['Buttons', 'work too']],
+    pads: [[['left', '', 'half'], ['right', '', 'half']], [['up', 'Fly', 'half'], ['space', 'Fire', 'half']]],
+    view: env => env.tall ? [0, 0, 640, 760] : null,
     notes: ['Slow rocks, 5 lives and an aiming line.', '3 lives.', 'More rocks, faster rocks.'],
     create: env => new Game(env),
     icon(ctx) {

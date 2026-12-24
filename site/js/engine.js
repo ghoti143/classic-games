@@ -1,7 +1,8 @@
 // Shared drawing, sound and input helpers. Games register themselves with Arcade.register().
-// Every game draws on a 960x600 board that main.js scales to fit the window.
+// A game draws on a 960x600 board that main.js scales to fit the window. With view(env) it can
+// show just part of that, or use another shape when env.tall says the screen is upright.
 'use strict';
-const Arcade = { games: [], W: 960, H: 600, register(g) { this.games.push(g); } };
+const Arcade = { games: [], register(g) { this.games.push(g); } };
 
 const C = {
   ink: '#171a2b', deep: '#10121f', panel: '#262c4a', line: '#39416b', cream: '#fff4dc', dim: '#aab1d6',
@@ -25,7 +26,7 @@ const DIRS = { left: [-1, 0], right: [1, 0], up: [0, -1], down: [0, 1] };
 const OPPOSITE = { left: 'right', right: 'left', up: 'down', down: 'up' };
 
 const Draw = {
-  bg(ctx, color) { ctx.fillStyle = color; ctx.fillRect(0, 0, Arcade.W, Arcade.H); },
+  bg(ctx, color) { ctx.fillStyle = color; ctx.fillRect(0, 0, 1000, 1000); },
   box(ctx, x, y, w, h, r, color) {
     ctx.beginPath();
     ctx.moveTo(x + r, y);

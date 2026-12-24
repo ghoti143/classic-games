@@ -7,7 +7,7 @@
       this.env = env;
       this.ph = env.players === 2 ? env.byLevel(130, 105, 80) : env.byLevel(140, 110, 90);
       this.left = 300; this.right = 300; this.score = [0, 0];
-      this.fx = new Particles(); this.mouse = null; this.aim = 0;
+      this.fx = new Particles(); this.mouse = null; this.finger = [null, null]; this.aim = 0;
       this.serve(Math.random() < 0.5 ? -1 : 1);
       this.show();
     }
@@ -21,16 +21,25 @@
       this.ball = { x: 480, y: rand(200, 400), vx: Math.cos(a) * side, vy: Math.sin(a) };
       this.wait = 0.8;
     }
-    pointer(type, x, y) { if (this.env.players === 1) this.mouse = y; }
+    // Upright screens show the table turned a quarter: the left player is at the bottom.
+    pointer(type, x, y, second, id, touch) {
+      if (type === 'up' || type === 'cancel') return;
+      if (this.env.tall) [x, y] = [960 - y, x];
+      if (this.env.players === 1) this.mouse = y;
+      else if (touch) this.finger[x < 480 ? 0 : 1] = y;
+    }
     update(dt) {
       const e = this.env, h = this.ph / 2, V = 520 * dt;
       this.fx.update(dt);
       const axis = (u, d) => (d ? 1 : 0) - (u ? 1 : 0);
       if (e.players === 2) {
-        this.left += axis(e.raw('w'), e.raw('s')) * V;
-        this.right += axis(e.raw('up'), e.raw('down')) * V;
+        const [a, b] = this.finger, l = axis(e.raw('w'), e.raw('s')), r = axis(e.raw('up'), e.raw('down'));
+        if (l) this.finger[0] = null;
+        if (r) this.finger[1] = null;
+        this.left += l ? l * V : a === null ? 0 : clamp(a - this.left, -V * 2.5, V * 2.5);
+        this.right += r ? r * V : b === null ? 0 : clamp(b - this.right, -V * 2.5, V * 2.5);
       } else {
-        const m = axis(e.held('up'), e.held('down'));
+        const m = axis(e.held('up') || e.tall && e.held('left'), e.held('down') || e.tall && e.held('right'));
         if (m) { this.left += m * V; this.mouse = null; }
         else if (this.mouse !== null) this.left += clamp(this.mouse - this.left, -V * 2, V * 2);
         // The computer only chases once the ball is coming, and never aims perfectly.
@@ -72,15 +81,19 @@
       this.fx.burst(b.x, b.y, C.cream, 6); Sound.blip();
     }
     draw(ctx) {
+      const tall = this.env.tall;
       Draw.bg(ctx, '#1b2440');
+      ctx.save();
+      if (tall) ctx.transform(0, -1, 1, 0, 0, 960);
       ctx.fillStyle = '#2c3862';
       for (let y = 8; y < 600; y += 40) ctx.fillRect(476, y, 8, 24);
-      Draw.text(ctx, this.score[0], 370, 80, 90, '#3d4c80');
-      Draw.text(ctx, this.score[1], 590, 80, 90, '#3d4c80');
+      if (!tall) this.score.forEach((n, i) => Draw.text(ctx, n, 370 + i * 220, 80, 90, '#3d4c80'));
       Draw.box(ctx, LX, this.left - this.ph / 2, PW, this.ph, 8, C.blue);
       Draw.box(ctx, RX, this.right - this.ph / 2, PW, this.ph, 8, C.orange);
       Draw.circle(ctx, this.ball.x, this.ball.y, R, C.cream);
       this.fx.draw(ctx);
+      ctx.restore();
+      if (tall) this.score.forEach((n, i) => Draw.text(ctx, n, 540, 590 - i * 220, 90, '#3d4c80'));
     }
   }
 
@@ -88,6 +101,8 @@
     id: 'paddle', music: 'action', name: 'Paddle Duel', color: C.blue, action: true, two: true, record: 'wins',
     goal: 'Hit the ball past the other paddle. First to 7 wins!',
     keys: n => n === 2 ? [['W and S', 'left player'], ['↑ and ↓', 'right player']] : [['↑ and ↓', 'move'], ['Mouse', 'works too']],
+    touch: (n, tall) => [['Slide', n === 2 ? 'each player slides a finger on their own side' : 'slide your finger to move'], ['You are', n === 2 ? (tall ? 'blue at the bottom, orange at the top' : 'blue on the left, orange on the right') : 'the blue paddle']],
+    view: env => env.tall ? [0, 0, 600, 960] : null,
     notes: ['Big paddles, slow ball.', 'A fair fight.', 'Small paddles, fast ball.'],
     create: env => new Game(env),
     icon(ctx) {

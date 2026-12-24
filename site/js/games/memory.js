@@ -17,8 +17,11 @@
       this.env = env;
       [this.cols, this.rows] = env.byLevel([4, 3], [6, 4], [9, 4]);
       const n = this.cols * this.rows / 2, set = shuffle([...PICTURES]).slice(0, n);
-      this.w = Math.min(130, (900 - this.cols * 12) / this.cols); this.h = Math.min(170, (580 - this.rows * 12) / this.rows);
-      const gx = this.w + 12, gy = this.h + 12, ox = (960 - this.cols * gx + 12) / 2, oy = (600 - this.rows * gy + 12) / 2;
+      if (env.tall) [this.cols, this.rows] = [this.rows, this.cols];
+      const [W, H] = env.tall ? [600, 900] : [960, 600];
+      this.w = Math.min(env.tall ? 180 : 130, (W - (env.tall ? 10 : 60) - this.cols * 12) / this.cols);
+      this.h = Math.min(env.tall ? 210 : 170, (H - 20 - this.rows * 12) / this.rows);
+      const gx = this.w + 12, gy = this.h + 12, ox = (W - this.cols * gx + 12) / 2, oy = (H - this.rows * gy + 12) / 2;
       this.cards = shuffle([...set, ...set]).map((face, i) => ({ face, i, turn: 0, up: false, x: ox + (i % this.cols) * gx, y: oy + Math.floor(i / this.cols) * gy }));
       this.open = []; this.tries = 0; this.turn = 0; this.pairs = [0, 0]; this.cur = null; this.wait = 0; this.fx = new Particles();
       this.show();
@@ -86,6 +89,8 @@
     id: 'memory', music: 'calm', name: 'Memory Match', color: '#ff8fb0', two: true, record: 'low', unit: ' tries',
     goal: 'Turn over two cards at a time and find all the pairs.',
     keys: n => [['Click', 'turn over a card'], ['Arrows + Space', 'work too']].concat(n === 2 ? [['Got a pair?', 'go again']] : []),
+    touch: n => [['Tap', 'turn over a card']].concat(n === 2 ? [['Got a pair?', 'go again']] : []),
+    view: env => env.tall ? [0, 0, 600, 900] : null,
     notes: ['6 pairs.', '12 pairs.', '18 pairs.'],
     create: env => new Game(env),
     icon(ctx) {

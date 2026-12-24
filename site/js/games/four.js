@@ -120,6 +120,8 @@
     id: 'four', music: 'calm', name: 'Four in a Row', color: '#ff7b6b', two: true, levelsOnlySolo: true, record: 'wins',
     goal: 'Drop discs and line up four: across, down or slanted.',
     keys: () => [['Click', 'drop a disc'], ['← → and Space', 'work too']],
+    touch: n => [['Tap', n === 2 ? 'drop a disc, then swap' : 'tap a column to drop a disc']],
+    view: env => env.tall || env.touch ? [180, 0, 600, 600] : null,
     notes: ['The computer makes mistakes.', 'The computer pays attention.', 'The computer plans ahead. Good luck!'],
     create: env => new Game(env),
     icon(ctx) {

@@ -45,7 +45,7 @@
     constructor(env) {
       this.env = env;
       this.score = 0; this.lives = env.byLevel(5, 4, 3); this.stage = 0; this.fx = new Particles();
-      this.bg = Draw.layer(Arcade.W, Arcade.H, ctx => {
+      this.bg = Draw.layer(960, 600, ctx => {
         Draw.bg(ctx, '#17351f');
         ctx.fillStyle = '#2f8f4e'; ctx.fillRect(X, Y, W, S);
         ctx.fillStyle = '#2465b8'; ctx.fillRect(X, Y + S, W, 5 * S);
@@ -118,7 +118,7 @@
       if (this.lives > 0) how === 'splash' ? Sound.bad() : Sound.boom();
     }
     draw(ctx) {
-      ctx.drawImage(this.bg, 0, 0, Arcade.W, Arcade.H);
+      ctx.drawImage(this.bg, 0, 0, 960, 600);
       ctx.save();
       ctx.beginPath(); ctx.rect(X, Y, W, 12 * S); ctx.clip();
       for (const t of this.things) {
@@ -143,6 +143,9 @@
     id: 'hop', music: 'playful', name: 'Hop Home', color: '#8cf25a', action: true, record: 'high',
     goal: 'Hop over the road, ride the logs, and get 5 frogs home.',
     keys: () => [['Arrow keys', 'hop'], ['Water', 'land on logs and lily pads only']],
+    touch: () => [['Tap', 'hop forward'], ['Swipe', 'hop any way (arrows work too)'], ['Water', 'land on logs and lily pads only']],
+    pads: 'cross', swipe: 'once', tap: 'up',
+    view: env => env.tall || env.touch ? [66, 0, 828, 600] : null,
     notes: ['Slow traffic and 5 lives.', 'Busier road, 4 lives.', 'Fast and crowded, 3 lives.'],
     create: env => new Game(env),
     icon(ctx) {

@@ -59,6 +59,8 @@
     id: 'copycat', music: null, name: 'Copy Cat', color: '#c9b8ff', record: 'high', unit: ' in a row',
     goal: 'Watch the lights, then repeat them. One more is added every time!',
     keys: () => [['Arrow keys', 'press a light'], ['Click', 'works too']],
+    touch: () => [['Tap', 'press a light']],
+    view: env => env.tall || env.touch ? [200, 20, 560, 560] : null,
     notes: ['Slow lights.', 'Quicker lights.', 'Really quick lights.'],
     create: env => new Game(env),
     icon(ctx) { ctx.fillStyle = '#22202e'; ctx.fillRect(0, 0, 320, 200); wheel(ctx, 160, 100, 92, 1); },

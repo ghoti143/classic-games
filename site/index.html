@@ -3,9 +3,13 @@
 <head>
 <meta charset="utf-8">
 <title>Classic Games</title>
-<meta name="viewport" content="width=device-width">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <link rel="icon" href="icon.png">
 <link rel="apple-touch-icon" href="icon.png">
+<link rel="manifest" href="manifest.json">
+<meta name="theme-color" content="#171a2b">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -16,6 +20,7 @@
     <button id="menuMusic" class="quiet"></button>
   </header>
   <div id="cards"></div>
+  <p id="tip"></p>
 </main>
 <section id="play" hidden>
   <!-- The right end of the bar stays empty: in full screen, Kids Time Tracker floats its timer there. -->
@@ -26,8 +31,13 @@
     <button id="music" class="quiet"></button>
     <div id="hud"></div>
   </div>
-  <div id="stage">
-    <canvas id="screen"></canvas>
+  <div id="field">
+    <div id="stage">
+      <canvas id="screen"></canvas>
+    </div>
+    <!-- On-screen buttons for touch, filled in per game -->
+    <div id="padL" class="pad"></div>
+    <div id="padR" class="pad"></div>
     <div id="overlay" hidden></div>
   </div>
 </section>

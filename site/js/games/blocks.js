@@ -83,6 +83,22 @@
         this.hold = this.p.k; this.spawn(old || this.next()); this.held = true; Sound.blip();
       }
     }
+    gesture(type, g) {
+      if (type === 'start') this.gx = this.gy = 0;
+      if (this.flash || this.dead) return;
+      if (type === 'tap' || type === 'double') this.rotate();
+      else if (type === 'hold') this.key('c', null, false);
+      else if (type === 'flick' && g.dir === 'down') this.key('space', null, false);
+      else if (type === 'slide') {
+        // One square per square of finger travel, in whichever direction the finger mostly moves.
+        if (Math.abs(g.mx) > Math.abs(g.my)) this.gx += g.mx; else this.gy = Math.max(0, this.gy + g.my);
+        while (Math.abs(this.gx) >= S) { this.shift(Math.sign(this.gx)); this.gx -= Math.sign(this.gx) * S; }
+        while (this.gy >= S) {
+          this.gy -= S;
+          if (this.fits(this.p.m, this.p.x, this.p.y + 1)) { this.p.y++; this.fall = 0; this.score++; this.show(); }
+        }
+      }
+    }
     ghostY() { let y = this.p.y; while (this.fits(this.p.m, this.p.x, y + 1)) y++; return y; }
     land() {
       const { m, x, y, k } = this.p;
@@ -145,7 +161,7 @@
       }
       Draw.text(ctx, 'Next', 700, 40, 22, C.dim);
       this.queue.slice(0, 3).forEach((k, i) => this.preview(ctx, k, 700, 100 + i * 90));
-      Draw.text(ctx, 'Saved (C)', 260, 40, 22, C.dim);
+      Draw.text(ctx, this.env.touch ? 'Saved' : 'Saved (C)', 260, 40, 22, C.dim);
       if (this.hold) this.preview(ctx, this.hold, 260, 100);
     }
     preview(ctx, k, x, y) {
@@ -159,6 +175,9 @@
     id: 'blocks', music: 'action', name: 'Block Drop', color: C.teal, action: true, record: 'high',
     goal: 'Fill a whole row and it disappears. Don’t let the pile reach the top!',
     keys: () => [['← →', 'move'], ['↑', 'turn'], ['↓', 'fall faster'], ['Space', 'drop'], ['C', 'save a piece for later']],
+    touch: () => [['Slide', 'move sideways, or down to fall faster'], ['Tap', 'turn'], ['Flick down', 'drop'], ['Hold', 'save a piece for later']],
+    pads: [[['left'], ['right'], ['down', '', 'wide']], [['up', 'Turn', 'wide'], ['space', 'Drop'], ['c', 'Save']]],
+    view: env => env.tall || env.touch ? [205, 0, 550, 600] : null,
     notes: ['Blocks fall slowly.', 'Speeds up as you clear rows.', 'Starts fast and gets faster.'],
     create: env => new Game(env),
     icon(ctx) {

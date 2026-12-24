@@ -1,7 +1,7 @@
 'use strict';
 (() => {
   const NUM = ['', '#2f6fe0', '#1d8a45', '#d83a3a', '#7a3fc0', '#b8562a', '#1a8a8a', '#333', '#777'];
-  const BTN = { x: 380, y: 552, w: 200, h: 40 };
+  const BTN = { x: 380, y: 552, w: 200, h: 40 }, BTN_TALL = { x: 180, y: 822, w: 240, h: 66 };
 
   function flag(ctx, x, y, s) {
     ctx.fillStyle = C.ink; ctx.fillRect(x - s * 0.1, y - s * 0.32, s * 0.08, s * 0.64); ctx.fillRect(x - s * 0.24, y + s * 0.26, s * 0.4, s * 0.08);
@@ -17,8 +17,11 @@
     constructor(env) {
       this.env = env;
       [this.cols, this.rows, this.count] = env.byLevel([10, 8, 10], [16, 11, 28], [22, 13, 55]);
-      this.s = Math.min(Math.floor(900 / this.cols), Math.floor(530 / this.rows));
-      this.x = (960 - this.cols * this.s) / 2; this.y = 8 + (536 - this.rows * this.s) / 2;
+      if (env.tall) [this.cols, this.rows] = [this.rows, this.cols];
+      const [w, h] = env.tall ? [600, 810] : [960, 544];
+      this.btn = env.tall ? BTN_TALL : BTN;
+      this.s = Math.min(Math.floor((w - (env.tall ? 8 : 60)) / this.cols), Math.floor((h - 14) / this.rows));
+      this.x = (w - this.cols * this.s) / 2; this.y = 4 + (h - this.rows * this.s) / 2;
       this.cells = Array.from({ length: this.cols * this.rows }, (_, i) => ({ c: i % this.cols, r: Math.floor(i / this.cols), n: 0 }));
       this.time = 0; this.laid = false; this.flagging = false; this.end = null; this.fx = new Particles();
       this.show();
@@ -41,12 +44,18 @@
       this.laid = true;
     }
     key(k) { if (k === 'f') { this.flagging = !this.flagging; Sound.tick(); } }
-    pointer(type, x, y, second) {
-      this.hover = this.cell(Math.floor((x - this.x) / this.s), Math.floor((y - this.y) / this.s));
-      if (type !== 'down' || this.end) return;
-      if (x > BTN.x && x < BTN.x + BTN.w && y > BTN.y && y < BTN.y + BTN.h) { this.key('f'); return; }
-      const q = this.hover;
-      if (!q) return;
+    pointer(type, x, y, second, id, touch) {
+      const q = this.cell(Math.floor((x - this.x) / this.s), Math.floor((y - this.y) / this.s)), BTN = this.btn;
+      this.hover = touch ? null : q;
+      if (this.end) return;
+      if (type === 'down' && x > BTN.x && x < BTN.x + BTN.w && y > BTN.y && y < BTN.y + BTN.h) { this.key('f'); return; }
+      if (!touch) { if (type === 'down' && q) this.act(q, second); return; }
+      // Fingers: a quick tap opens on release; holding still places a flag (see update).
+      if (type === 'down') this.press = q && { q, t: 0 };
+      else if (type === 'cancel' || this.press && q !== this.press.q) this.press = null;
+      else if (type === 'up' && this.press) { this.press = null; this.act(q, false); }
+    }
+    act(q, second) {
       if (q.open) this.chord(q);
       else if (second || this.flagging) { q.flag = !q.flag; Sound.blip(); }
       else if (!q.flag) { if (!this.laid) this.lay(q); this.reveal([q]); Sound.tick(); }
@@ -70,6 +79,7 @@
     }
     update(dt) {
       this.fx.update(dt);
+      if (this.press && (this.press.t += dt) > 0.4) { const { q } = this.press; this.press = null; if (!q.open) this.act(q, true); }
       if (this.end) {
         if ((this.end.t -= dt) <= 0) this.env.over({ win: this.end.win, score: Math.max(1, Math.floor(this.time)), title: this.end.win ? 'All clear!' : 'Boom!', text: this.end.win ? 'You found every mine.' : 'That one was a mine.' });
       } else if (this.laid) { this.time += dt; this.show(); }
@@ -87,9 +97,10 @@
           if (q.flag) flag(ctx, mx, my, s);
         }
       }
-      Draw.box(ctx, BTN.x, BTN.y, BTN.w, BTN.h, 10, this.flagging ? C.cream : '#223a50');
-      flag(ctx, BTN.x + 28, BTN.y + 20, 34);
-      Draw.text(ctx, this.flagging ? 'Flags on (F)' : 'Flags off (F)', BTN.x + 114, BTN.y + 21, 18, this.flagging ? C.ink : C.cream);
+      const { x, y, w, h } = this.btn, on = this.flagging, my = y + h / 2;
+      Draw.box(ctx, x, y, w, h, 10, on ? C.cream : '#223a50');
+      flag(ctx, x + h * 0.7, my, h * 0.85);
+      Draw.text(ctx, (on ? 'Flags on' : 'Flags off') + (this.env.touch ? '' : ' (F)'), x + w / 2 + h * 0.35, my + 1, h * 0.36 + 3.6, on ? C.ink : C.cream);
       this.fx.draw(ctx);
     }
   }
@@ -97,7 +108,9 @@
   Arcade.register({
     id: 'mines', music: 'calm', name: 'Mine Finder', color: '#99d765', record: 'low', unit: ' seconds',
     goal: 'Open every square that isn’t a mine. A number tells you how many mines touch it.',
-    keys: () => [['Click', 'open a square'], ['Two-finger click', 'place a flag'], ['F', 'make normal clicks place flags']],
+    keys: (n, tall, device) => [['Click', 'open a square'], [device === 'Mac' || device === 'Chromebook' ? 'Two-finger click' : 'Right-click', 'place a flag'], ['F', 'make normal clicks place flags']],
+    touch: () => [['Tap', 'open a square'], ['Press and hold', 'place a flag'], ['Flag button', 'make taps place flags']],
+    view: env => env.tall ? [0, 0, 600, 900] : null,
     notes: ['Small field, 10 mines.', 'Bigger field, 28 mines.', 'Huge field, 55 mines.'],
     create: env => new Game(env),
     icon(ctx) {

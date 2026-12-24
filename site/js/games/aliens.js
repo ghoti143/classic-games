@@ -8,28 +8,30 @@
   ];
   const SHIP = ['......#......', '.....###.....', '.....###.....', '.###########.', '#############', '#############', '#############'];
   const UFO = ['.....######.....', '...##########...', '..############..', '.##.##.##.##.##.', '################', '..###..##..###..', '...#........#...'];
-  const SX = 40, SHIP_Y = 550;
+  const SX = 40;
+  let W = 960, SHIP_Y = 550;   // the constructor picks the shape
 
   class Game {
     constructor(env) {
       this.env = env;
+      [W, SHIP_Y] = env.tall ? [640, 710] : [960, 550];
       this.score = 0; this.wave = 0; this.lives = env.byLevel(5, 3, 3);
-      this.x = 480; this.fx = new Particles(); this.safe = 0;
-      this.stars = Array.from({ length: 60 }, () => [rand(0, 960), rand(0, 600), rand(1, 2.5)]);
+      this.x = W / 2; this.fx = new Particles(); this.safe = 0;
+      this.stars = Array.from({ length: 60 }, () => [rand(0, W), rand(0, SHIP_Y + 50), rand(1, 2.5)]);
       this.load();
     }
     load() {
-      const cols = this.env.byLevel(8, 10, 11), rows = this.env.byLevel([0, 1, 2, 2], [0, 1, 1, 2, 2], [0, 1, 1, 2, 2]);
+      const cols = this.env.tall ? this.env.byLevel(6, 7, 8) : this.env.byLevel(8, 10, 11), rows = this.env.byLevel([0, 1, 2, 2], [0, 1, 1, 2, 2], [0, 1, 1, 2, 2]);
       this.aliens = [];
       const top = 70 + Math.min(this.wave, 4) * 22;
-      rows.forEach((k, r) => { for (let c = 0; c < cols; c++) this.aliens.push({ x: 90 + c * 60, y: top + r * 46, k }); });
+      rows.forEach((k, r) => { for (let c = 0; c < cols; c++) this.aliens.push({ x: 70 + c * 60, y: top + r * 46, k }); });
       this.total = this.aliens.length;
       this.dir = 1; this.shots = []; this.bombs = []; this.ufo = null; this.ufoIn = rand(10, 18);
       this.reload = 0; this.anim = 0; this.bombIn = 1.5;
       this.walls = [];
-      for (let s = 0; s < 4; s++) for (let r = 0; r < 6; r++) for (let c = 0; c < 11; c++) {
+      for (let s = 0; s < (W < 900 ? 3 : 4); s++) for (let r = 0; r < 6; r++) for (let c = 0; c < 11; c++) {
         if (r + c < 2 || r + 10 - c < 2 || r > 3 && c > 2 && c < 8) continue;
-        this.walls.push({ x: 128 + s * 204 + c * 8, y: 462 + r * 8 });
+        this.walls.push({ x: (W < 900 ? 72 : 128) + s * 204 + c * 8, y: SHIP_Y - 88 + r * 8 });
       }
       this.show();
     }
@@ -39,6 +41,11 @@
       this.shots.push({ x: this.x, y: SHIP_Y - 6 }); this.reload = 0.32; Sound.shoot();
     }
     key(k, dir) { if (k === 'space' || dir === 'up') this.fire(); }
+    gesture(type, g) {
+      if (type === 'start') this.auto = true;
+      if (type === 'end') this.auto = false;
+      if (type === 'slide') this.x = clamp(this.x + g.mx * 1.3, 30, W - 30);
+    }
     wallHit(b) {
       const n = this.walls.length;
       if (!this.walls.some(w => b.x > w.x - 3 && b.x < w.x + 11 && b.y > w.y && b.y < w.y + 12)) return false;
@@ -48,19 +55,19 @@
     update(dt) {
       const e = this.env;
       this.fx.update(dt); this.reload -= dt; this.safe -= dt;
-      this.x = clamp(this.x + ((e.held('right') ? 1 : 0) - (e.held('left') ? 1 : 0)) * 400 * dt, 30, 930);
-      if (e.raw('space') || e.held('up')) this.fire();
+      this.x = clamp(this.x + ((e.held('right') ? 1 : 0) - (e.held('left') ? 1 : 0)) * 400 * dt, 30, W - 30);
+      if (e.raw('space') || e.held('up') || this.auto) this.fire();
 
       // Fewer aliens left means they march faster, as in the arcade.
       const left = this.aliens.length / this.total;
       const v = e.byLevel(18, 28, 40) * (1 + (1 - left) * 3.5) + this.wave * 4;
       this.anim += dt * (1 + (1 - left) * 4);
       let edge = false;
-      for (const a of this.aliens) { a.x += this.dir * v * dt; if (a.x < 28 && this.dir < 0 || a.x > 932 && this.dir > 0) edge = true; }
+      for (const a of this.aliens) { a.x += this.dir * v * dt; if (a.x < 28 && this.dir < 0 || a.x > W - 28 && this.dir > 0) edge = true; }
       if (edge) { this.dir *= -1; for (const a of this.aliens) a.y += e.byLevel(12, 16, 18); }
 
       for (const s of this.shots) {
-        s.y -= 620 * dt;
+        s.y -= (W < 900 ? 760 : 620) * dt;
         if (this.wallHit(s)) { s.y = -99; continue; }
         const i = this.aliens.findIndex(a => Math.abs(a.x - s.x) < 22 && Math.abs(a.y - s.y) < 16);
         if (i >= 0) {
@@ -81,25 +88,25 @@
       }
       for (const b of this.bombs) {
         b.y += e.byLevel(170, 230, 290) * dt;
-        if (this.wallHit(b)) b.y = 999;
-        else if (this.safe <= 0 && Math.abs(b.x - this.x) < 22 && b.y > SHIP_Y && b.y < SHIP_Y + 28) { b.y = 999; if (this.die()) return; }
+        if (this.wallHit(b)) b.y = 9999;
+        else if (this.safe <= 0 && Math.abs(b.x - this.x) < 22 && b.y > SHIP_Y && b.y < SHIP_Y + 28) { b.y = 9999; if (this.die()) return; }
       }
-      this.bombs = this.bombs.filter(b => b.y < 610);
+      this.bombs = this.bombs.filter(b => b.y < SHIP_Y + 60);
 
-      if (this.ufo) { this.ufo.x += this.ufo.v * dt; if (this.ufo.x < -60 || this.ufo.x > 1020) this.ufo = null; }
+      if (this.ufo) { this.ufo.x += this.ufo.v * dt; if (this.ufo.x < -60 || this.ufo.x > W + 60) this.ufo = null; }
       else if ((this.ufoIn -= dt) <= 0) {
         const s = pick([-1, 1]);
-        this.ufo = { x: s > 0 ? -50 : 1010, v: s * 130 }; this.ufoIn = rand(14, 24);
+        this.ufo = { x: s > 0 ? -50 : W + 50, v: s * 130 }; this.ufoIn = rand(14, 24);
       }
 
-      for (const a of this.aliens) if (a.y > 440) this.walls = this.walls.filter(w => Math.abs(w.x + 4 - a.x) > 24 || Math.abs(w.y + 4 - a.y) > 18);
+      for (const a of this.aliens) if (a.y > SHIP_Y - 110) this.walls = this.walls.filter(w => Math.abs(w.x + 4 - a.x) > 24 || Math.abs(w.y + 4 - a.y) > 18);
       if (this.aliens.some(a => a.y > SHIP_Y - 14)) { e.over({ score: this.score, text: 'The aliens landed!' }); return; }
       if (!this.aliens.length) { this.wave++; this.score += 100; Sound.win(); this.load(); }
     }
     die() {
       this.lives--; this.fx.burst(this.x, SHIP_Y + 12, C.orange, 34); this.show();
       if (this.lives <= 0) { this.env.over({ score: this.score }); return true; }
-      Sound.bad(); this.safe = 2.2; this.bombs.forEach(b => { b.y = 999; });
+      Sound.bad(); this.safe = 2.2; this.bombs.forEach(b => { b.y = 9999; });
       return false;
     }
     draw(ctx) {
@@ -123,6 +130,9 @@
     id: 'aliens', music: 'space', name: 'Alien Attack', color: C.pink, action: true, record: 'high',
     goal: 'Zap all the aliens before they land. Hide behind the walls!',
     keys: () => [['← →', 'move'], ['Space', 'shoot (hold it down)']],
+    touch: () => [['Slide', 'move and shoot at the same time'], ['Buttons', 'work too']],
+    pads: [[['left', '', 'half'], ['right', '', 'half']], [['space', 'Fire', 'tall']]],
+    view: env => env.tall ? [0, 0, 640, 760] : null,
     notes: ['Sleepy aliens and 5 lives.', '3 lives.', 'Fast aliens, lots of bombs.'],
     create: env => new Game(env),
     icon(ctx) {
