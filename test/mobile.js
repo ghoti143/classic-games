@@ -144,7 +144,7 @@ const SIZES = { phone: [390, 664], small: [320, 480], sideways: [750, 342], ipad
     const t0 = await get(() => JSON.stringify(Arcade.game().p.m)); await tapAt(); assert.notStrictEqual(await get(() => JSON.stringify(Arcade.game().p.m)), t0, 'tap turns');
     await touch('Start', c); await page.waitForTimeout(600); await touch('End'); assert.strictEqual(await get(() => Arcade.game().hold), 'T', 'hold saves');
     const filled = () => get(() => Arcade.game().grid.flat().filter(Boolean).length); assert.strictEqual(await filled(), 0);
-// Finger positions with the times (ms) they happened, however slowly the test itself runs
+    // Finger positions with the times (ms) they happened, however slowly the test itself runs
     const drag = async (...steps) => {
       const t0 = Date.now() / 1000;
       for (const [i, [ms, dx, dy]] of steps.entries()) await touch(i ? 'Move' : 'Start', { when: t0 + ms / 1000 }, [c[0] + dx, c[1] + dy]);
@@ -152,6 +152,26 @@ const SIZES = { phone: [390, 664], small: [320, 480], sideways: [750, 342], ipad
     };
     await drag([0, 0, 0], [300, 0, 30], [600, 0, 60]); assert.strictEqual(await filled(), 0, 'a slow slide does not drop');
     await drag([0, 0, 0], [300, 30, 0], [600, 30, 5], [640, 30, 50], [680, 30, 100]); assert.strictEqual(await filled(), 4, 'a slide ending in a flick drops');
+
+    // Barrel Climb: walk with one thumb, jump with the other, climb a ladder
+    await start('climb'); await get(() => { Arcade.game().next = 99; });
+    const walk = await pad('right'), jump = await pad('space');
+    await touch('Start', walk, jump); await get(() => Arcade.skip(0.1));
+    assert.strictEqual(await get(() => Arcade.game().p.mode), 'jump'); assert(await get(() => Arcade.game().p.x) > 70, 'walks while jumping');
+    await get(() => Arcade.skip(1)); await touch('End');
+    await get(() => { Arcade.game().p.x = 255; }); await touch('Start', await pad('up')); await get(() => Arcade.skip(2)); await touch('End');
+    assert.strictEqual(await get(() => Arcade.game().p.f), 1, 'climbs');
+    await tapAt(); assert.strictEqual(await get(() => Arcade.game().p.mode), 'jump', 'tap jumps');
+
+    await start('flap'); await tapAt(); assert(await get(() => Arcade.game().v) < -300, 'tap flaps');
+    await start('merge'); await get(() => { const G = Arcade.game(); G.g.fill(0); G.g[0] = G.g[1] = 2; });
+    await swipe(80, 0); assert.strictEqual(await get(() => Arcade.game().g[4]), 4, 'swipe joins');
+    await start('checkers'); await get(() => { const G = Arcade.game(); G.tapping = G.can[0]; });
+    for (const end of ['from', 'to']) {
+      const spot = await at(...await page.evaluate(e => { const i = Arcade.game().tapping[e]; return [8 + (i % 8 + 0.5) * 73, 8 + (Math.floor(i / 8) + 0.5) * 73]; }, end));
+      await touch('Start', spot); await touch('End');
+    }
+    await get(() => Arcade.skip(0.3)); assert.strictEqual(await get(() => Arcade.game().turn), 2, 'two taps make a move');
 
     await start('aliens'); await get(() => { Arcade.game().walls = []; }); const ax = await get(() => Arcade.game().x);
     await touch('Start', c); await touch('Move', [c[0] + 50, c[1]]); await get(() => Arcade.skip(0.1));

@@ -324,7 +324,7 @@
       if (dir) {
         const n = getComputedStyle($('cards')).gridTemplateColumns.split(' ').length;
         const c = cursor % n + DIRS[dir][0], r = Math.floor(cursor / n) + DIRS[dir][1];
-        if (c >= 0 && c < n && r >= 0 && r * n < 12) { highlight(r * n + c); Sound.tick(); }
+        if (c >= 0 && c < n && r >= 0 && r * n + c < Arcade.games.length) { highlight(r * n + c); Sound.tick(); }
       } else if (yes && !e.repeat) open(Arcade.games[cursor].id);
     } else if (state === 'scores') {
       if (k === 'esc') showMenu();
@@ -462,13 +462,14 @@
   }
   const CROSS = [['up', '', 'up'], ['left', '', 'left'], ['down', '', 'down-key'], ['right', '', 'right']];
   function buildPads() {
-    const pads = (touch && info.pads) || null, cross = pads === 'cross';
-    $('field').className = pads ? (cross ? 'pads solo' : 'pads') : '';
+    // info.pads: 'cross' for just the four arrows, or [left buttons, right buttons]
+    const pads = (touch && info.pads) || null, solo = pads === 'cross', cross = solo || !!pads && pads[0] === 'cross';
+    $('field').className = pads ? 'pads' + (solo ? ' solo' : cross ? ' mixed' : '') : '';
     $('padL').className = cross ? 'pad cross' : 'pad';
     $('padL').textContent = $('padR').textContent = '';
     if (!pads) return;
     $('padL').append(...(cross ? CROSS : pads[0]).map(padButton));
-    if (!cross) $('padR').append(...pads[1].map(padButton));
+    if (!solo) $('padR').append(...pads[1].map(padButton));
   }
   function setTouch() {
     if (touch) return;

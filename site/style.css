@@ -23,7 +23,7 @@ button.quiet:hover { color: #fff4dc; }
 #menu h1 { margin: 0 16px 0 0; font-size: 36px; font-weight: 800; }
 #cards {
   flex: 1; min-height: 0; display: grid; grid-gap: 16px;
-  grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr); grid-template-rows: repeat(4, 1fr);
 }
 .card {
   position: relative; min-height: 0; padding: 0; border-radius: 16px; overflow: hidden;
@@ -100,6 +100,9 @@ table.board, .panel table.board { width: 100%; margin: 6px 0 10px; border-collap
 .touch #field.pads.solo { grid-template: "stage" minmax(0, 1fr) "l" auto / minmax(0, 1fr); }
 .touch .pads .pad { display: grid; grid-gap: 8px; padding: 8px 10px 10px; touch-action: none; align-content: end; justify-content: center; }
 .touch .pads.solo #padR { display: none; }
+.touch #field.pads.mixed { grid-template-columns: auto 1fr; }
+.mixed .pad.cross { grid-template-columns: repeat(3, 56px); }
+.mixed #padR { grid-template-columns: repeat(2, minmax(0, 84px)); }
 #padL { grid-area: l; }
 #padR { grid-area: r; }
 .pad { grid-template-columns: repeat(2, minmax(56px, 84px)); grid-auto-rows: 62px; }
@@ -119,6 +122,8 @@ table.board, .panel table.board { width: 100%; margin: 6px 0 10px; border-collap
 @media (orientation: landscape) {
   .touch #field.pads { grid-template: "l stage r" minmax(0, 1fr) / 148px minmax(0, 1fr) 148px; }
   .touch #field.pads.solo { grid-template: "l stage" minmax(0, 1fr) / 190px minmax(0, 1fr); }
+  .touch #field.pads.mixed { grid-template-columns: 190px minmax(0, 1fr) 130px; }
+  .mixed #padR { grid-template-columns: repeat(2, 54px); }
   .touch .pads .pad { align-content: center; padding: 4px; }
   .pad { grid-template-columns: repeat(2, 66px); }
   .pad.cross { grid-template-columns: repeat(3, 56px); }
@@ -160,7 +165,7 @@ table.board, .panel table.board { width: 100%; margin: 6px 0 10px; border-collap
   .boardcard .board td { padding: 3px 5px; }
   .boardcard .board td:first-child { width: 20px; }
   .boardcard p { margin-left: 10px; font-size: 13px; }
-  #cards { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(6, minmax(84px, 1fr)); }
+  #cards { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(8, minmax(84px, 1fr)); }
   #bar { height: auto; flex-wrap: wrap; padding-top: 6px; }
   #bar button { padding: 7px 12px; font-size: 15px; margin-right: 6px; }
   #bar #sound { margin-left: auto; }
@@ -193,7 +198,7 @@ table.board, .panel table.board { width: 100%; margin: 6px 0 10px; border-collap
   .panel.result > * { grid-column: 1; }
   .panel.result .boardname { grid-area: 1 / 2; margin: 4px 0 0; }
   .panel.result .board { grid-area: 2 / 2 / span 8; align-self: start; font-size: 16px; }
-  #cards { grid-template-rows: repeat(3, minmax(84px, 1fr)); }
+  #cards { grid-template-rows: repeat(4, minmax(84px, 1fr)); }
   #bar { height: 42px; }
   .panel { width: 600px; padding: 10px 20px 12px; }
 }

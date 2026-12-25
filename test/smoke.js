@@ -20,7 +20,7 @@ const { chromium } = require('playwright');
   await shotOf(page, 'menu');
 
   const ids = await page.evaluate(() => Arcade.games.map(g => g.id));
-  assert.strictEqual(ids.length, 12);
+  assert.strictEqual(ids.length, 16);
 
   // Random play: 4 simulated minutes per game and level.
   // Each game gets its own page and browser context, one worker per CPU core.
@@ -91,11 +91,69 @@ const { chromium } = require('playwright');
     for (const c of g.cards) { if (!c.up) { g.flip(c); g.flip(g.cards.find(o => o !== c && o.face === c.face)); Arcade.skip(1); } }
     f.memory = Arcade.state() + ' ' + g.tries;
 
+    // Barrel Climb: with no barrels, walk and climb from the start to the kitten
+    g = go('climb', 0);
+    const { LADDERS } = Arcade.games.find(q => q.id === 'climb').parts;
+    const press = (key, down) => dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { key, cancelable: true }));
+    for (let i = 0; i < 600 && !g.stop; i++) {
+      g.next = 9;
+      const goal = LADDERS.find(l => l.f === g.p.f), key = g.p.mode === 'climb' || goal && Math.abs(goal.x - g.p.x) < 9 ? 'ArrowUp' : goal && goal.x < g.p.x ? 'ArrowLeft' : 'ArrowRight';
+      press(key, true); Arcade.skip(0.1); press(key, false);
+    }
+    f.climbWon = !!(g.stop && g.stop.won); Arcade.skip(2); f.climbStage = g.stage;
+    // A well-timed jump clears a barrel at every speed, standing still
+    f.climbJumps = [0, 1, 2].map(lv => {
+      g = go('climb', lv); g.next = 99; g.p.x = 300; g.barrels = [{ x: 150, y: 610, f: 0, a: 0, vy: 0, mode: 'roll' }];
+      let ok = 0;
+      const speed = [105, 140, 170][lv];
+      for (let lead = 10; lead < 90; lead += 4) {
+        g.place(); g.next = 99; g.p.x = 300; g.barrels = [{ x: 300 - lead, y: 610, f: 0, a: 0, vy: 0, mode: 'roll' }]; g.lives = 9; g.stop = null;
+        g.jump(); Arcade.skip(100 / speed + 0.4); if (!g.stop) ok++;
+      }
+      return ok >= 4;
+    }).join();
+    // Hammer smashes
+    g = go('climb', 0); g.next = 99; g.hammer = 5; g.barrels = [{ x: 20, y: 610, f: 0, a: 0, vy: 0, mode: 'roll' }]; Arcade.skip(0.5); f.hammer = g.barrels.length + ' ' + g.score;
+
+    const { squash } = Arcade.games.find(q => q.id === 'merge').parts;
+    f.merge = [[2, 2, 2, 2], [2, 0, 2, 4], [4, 2, 2, 0], [2, 2, 4, 0]].map(l => squash(l).out.join('') + ':' + squash(l).points).join(' ');
+
+    // Checkers: seven first moves; captures are forced; a double jump is one turn; full games end
+    const ck = Arcade.games.find(q => q.id === 'checkers').parts;
+    g = go('checkers', 2); f.checkersOpen = ck.moves(g.b, 1).length;
+    g.b = Array(64).fill(0); g.b[44] = 1; g.b[35] = 2; g.b[17] = 2; g.b[56] = 1; g.b[5] = 2; g.refresh();
+    f.checkersForced = g.can.map(m => m.from + '>' + m.to).join();
+    g.tapSquare(44); g.tapSquare(26); Arcade.skip(0.3); f.checkersAgain = g.turn + ' ' + g.can.map(m => m.to).join(); g.tapSquare(8); Arcade.skip(0.3);
+    f.checkersAfter = g.turn + ' ' + g.b.filter(v => v === 2).length;
+    let slow = 0, ended = 0;
+    for (let n = 0; n < 3; n++) {
+      g = go('checkers', 2);
+      for (let i = 0; i < 400 && Arcade.state() === 'play'; i++) {
+        if (g.mine) { const m = pick(g.can); g.tapSquare(m.from); g.tapSquare(m.to); }
+        const t = performance.now(); Arcade.skip(0.5); slow = Math.max(slow, performance.now() - t);
+      }
+      if (Arcade.state() === 'over') ended++;
+    }
+    f.checkersEnded = ended; f.checkersQuick = slow < 700 || slow;
+
+    // Flappy Bee: a simple pilot can get through on every level
+    f.flap = [0, 1, 2].map(lv => {
+      g = go('flap', lv); g.flap();
+      for (let i = 0; i < 1500 && Arcade.state() === 'play' && !g.dead; i++) {
+        const p = g.posts.find(q => q.x + 74 > g.x - 20), aim = p && p.x < g.x + 230 ? p.y : g.last;
+        if (g.y > aim + g.gap * 0.22) g.flap();
+        Arcade.skip(1 / 60);
+      }
+      return g.score >= 8 || g.score;
+    }).join();
+
     go('aliens', 0); dispatchEvent(new Event('blur')); f.blur = Arcade.state();
     return f;
   });
   console.log(facts);
-  assert.deepStrictEqual(facts, { mazeUnreachable: 0, blocksLines: 1, snakeWall: 'over', snakeWrap: 'play', minesFirstClickSafe: 200, fourBlocks: 1 + 1, fourWins: 'over', copycat: 8, memory: 'over 6', blur: 'paused' });
+  assert.deepStrictEqual(facts, { mazeUnreachable: 0, blocksLines: 1, snakeWall: 'over', snakeWrap: 'play', minesFirstClickSafe: 200, fourBlocks: 1 + 1, fourWins: 'over', copycat: 8, memory: 'over 6', blur: 'paused',
+    climbWon: true, climbStage: 1, climbJumps: 'true,true,true', hammer: '0 200', merge: '4400:8 4400:4 4400:4 4400:4',
+    checkersOpen: 7, checkersForced: '44>26', checkersAgain: '1 8', checkersAfter: '2 1', checkersEnded: 3, checkersQuick: true, flap: 'true,true,true' });
   assert.deepStrictEqual(errors, []);
 
   // Music: right tune in the right place, its own switch, and quiet whenever play stops.
