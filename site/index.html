@@ -16,12 +16,21 @@
 <main id="menu">
   <header>
     <h1>Classic Games</h1>
+    <button id="showScores">High scores</button>
     <button id="menuSound" class="quiet"></button>
     <button id="menuMusic" class="quiet"></button>
   </header>
   <div id="cards"></div>
   <p id="tip"></p>
 </main>
+<section id="scores" hidden>
+  <header>
+    <button id="scoresBack">Back</button>
+    <h1>High scores</h1>
+    <div id="scoreLevels" class="row"></div>
+  </header>
+  <div id="boards"></div>
+</section>
 <section id="play" hidden>
   <!-- The right end of the bar stays empty: in full screen, Kids Time Tracker floats its timer there. -->
   <div id="bar">
@@ -55,6 +64,7 @@
 <script src="js/games/memory.js"></script>
 <script src="js/games/four.js"></script>
 <script src="js/games/copycat.js"></script>
+<script src="js/scores.js"></script>
 <script src="js/main.js"></script>
 </body>
 </html>

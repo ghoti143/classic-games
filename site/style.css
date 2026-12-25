@@ -63,6 +63,36 @@ button.quiet:hover { color: #fff4dc; }
 .go:hover { filter: brightness(1.1); }
 .second { width: 100%; margin-top: 10px; }
 
+/* ---- High scores and names */
+#showScores { margin-right: 8px; }
+input {
+  font: inherit; font-size: 18px; font-weight: 700; color: #171a2b; background: #fff4dc; border: 0; border-radius: 10px;
+  padding: 9px 14px; min-width: 0; flex: 1; -webkit-user-select: text; user-select: text; -webkit-appearance: none;
+}
+input:focus { outline: 3px solid #ffd23f; }
+.names { display: flex; flex-wrap: wrap; justify-content: center; margin: 4px -4px 8px; }
+.names button { margin: 4px; padding: 10px 18px; }
+.names button.sel, #scoreLevels button.sel { background: #fff4dc; color: #171a2b; }
+.type { display: flex; }
+.type button { margin-left: 8px; }
+.panel .boardname { margin: 12px 0 0; font-weight: 700; color: #aab1d6; }
+table.board, .panel table.board { width: 100%; margin: 6px 0 10px; border-collapse: collapse; font-size: 18px; font-variant-numeric: tabular-nums; }
+.board td, .panel .board td { padding: 4px 10px; font-weight: 700; text-align: left; color: #fff4dc; }
+.board td:first-child, .panel .board td:first-child { width: 34px; color: #aab1d6; }
+.board td:last-child, .panel .board td:last-child { text-align: right; }
+.board .mine td, .panel .board .mine td { background: #ffd23f; color: #171a2b; }
+#scores { height: 100%; overflow: auto; -webkit-overflow-scrolling: touch;
+  padding: calc(18px + env(safe-area-inset-top)) calc(32px + env(safe-area-inset-right)) calc(28px + env(safe-area-inset-bottom)) calc(32px + env(safe-area-inset-left)); }
+#scores header { display: flex; flex-wrap: wrap; align-items: center; margin-bottom: 14px; }
+#scores h1 { margin: 0 auto 0 14px; font-size: 32px; font-weight: 800; }
+#scoreLevels { margin: 0; }
+#boards { display: grid; grid-gap: 16px; grid-template-columns: repeat(4, minmax(0, 1fr)); }
+.boardcard { background: #262c4a; border-radius: 14px; overflow: hidden; min-height: 150px; }
+.boardcard h2 { margin: 0; padding: 7px 14px 8px; font-size: 19px; font-weight: 800; color: #171a2b; }
+.boardcard p { margin: 0 14px 10px; font-size: 14px; color: #aab1d6; }
+.boardcard h2 + p { margin-top: 14px; }
+.boardcard .board { margin: 6px 4px 4px; width: calc(100% - 8px); font-size: 17px; }
+
 /* ---- Touch: on-screen buttons below the game when upright, beside it when sideways */
 .touch #tip { margin: 12px 0 0; font-size: 15px; color: #aab1d6; text-align: center; }
 .card.on { box-shadow: none; }
@@ -115,7 +145,21 @@ button.quiet:hover { color: #fff4dc; }
   #hud div { font-size: 18px; margin: 0 8px; }
   #hud small { font-size: 13px; margin-right: 5px; }
 }
+@media (max-width: 700px) and (max-height: 520px) { .panel { padding: 10px 14px 12px; } }
+@media (max-width: 1000px) { #boards { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
 @media (max-width: 700px) {
+  #menu header { flex-wrap: wrap; }
+  #menu h1 { flex: 0 0 100%; margin-bottom: 6px; }
+  #showScores { margin-right: auto; padding: 7px 12px; font-size: 15px; }
+  #scores { padding-left: 14px; padding-right: 14px; }
+  #scores h1 { font-size: 26px; }
+  #scoreLevels { flex: 0 0 100%; margin: 10px -4px 0; }
+  #boards { grid-gap: 10px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .boardcard h2 { font-size: 16px; padding: 6px 10px; }
+  .boardcard .board { font-size: 15px; }
+  .boardcard .board td { padding: 3px 5px; }
+  .boardcard .board td:first-child { width: 20px; }
+  .boardcard p { margin-left: 10px; font-size: 13px; }
   #cards { grid-template-columns: repeat(2, 1fr); grid-template-rows: repeat(6, minmax(84px, 1fr)); }
   #bar { height: auto; flex-wrap: wrap; padding-top: 6px; }
   #bar button { padding: 7px 12px; font-size: 15px; margin-right: 6px; }
@@ -129,10 +173,10 @@ button.quiet:hover { color: #fff4dc; }
   .panel .big { font-size: 23px; }
 }
 @media (max-height: 520px) {
-  #cards { grid-template-rows: repeat(3, minmax(84px, 1fr)); }
-  #bar { height: 42px; }
+  .names button { padding: 7px 14px; margin: 2px 3px; }
+  .names { margin-top: 0; margin-bottom: 4px; }
+  input { padding: 6px 12px; }
   #bar button { padding: 5px 11px; font-size: 15px; }
-  .panel { width: 600px; padding: 10px 20px 12px; }
   .panel h2 { font-size: 23px; margin-bottom: 2px; }
   .panel p { font-size: 15px; margin-bottom: 2px; }
   .panel .big { font-size: 19px; }
@@ -142,4 +186,20 @@ button.quiet:hover { color: #fff4dc; }
   .note { min-height: 0; }
   .go { padding: 7px; font-size: 19px; margin-top: 4px; }
   .second { margin-top: 6px; padding: 6px; }
+}
+@media (max-height: 520px) and (min-width: 701px) {
+  /* Scores beside the buttons, since there is no room below */
+  .panel.result { display: grid; grid-template-columns: 1fr 1fr; grid-column-gap: 18px; }
+  .panel.result > * { grid-column: 1; }
+  .panel.result .boardname { grid-area: 1 / 2; margin: 4px 0 0; }
+  .panel.result .board { grid-area: 2 / 2 / span 8; align-self: start; font-size: 16px; }
+  #cards { grid-template-rows: repeat(3, minmax(84px, 1fr)); }
+  #bar { height: 42px; }
+  .panel { width: 600px; padding: 10px 20px 12px; }
+}
+@media (max-width: 360px) {
+  #bar button { padding: 7px 9px; font-size: 14px; margin-right: 4px; }
+  #bar #sound, #bar #music { padding: 7px 3px; font-size: 13px; }
+  .panel .board td { padding: 2px 8px; font-size: 16px; }
+  .panel .boardname { margin-top: 4px; }
 }

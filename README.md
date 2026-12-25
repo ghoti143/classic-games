@@ -19,15 +19,22 @@ Twelve classic games for kids, played in the browser. No ads, accounts or links 
 | Four in a Row | Connect Four | 1 or 2 |
 | Copy Cat | Simon | 1 |
 
-Every game has Easy, Medium and Hard, shows its controls before it starts, and remembers the best
-score for each level. Esc or P pauses. Sound effects and background music have separate on/off
+Every game has Easy, Medium and Hard, shows its controls before it starts and keeps high
+scores for each level. Esc or P pauses. Sound effects and background music have separate on/off
 switches at the top of the page.
 
 Works on computers, phones and tablets, upright or sideways, in any recent Safari, Chrome, Edge or
 Firefox (Safari 14 or newer). On a touch screen there are on-screen buttons, and gestures on the board
 itself: slide, tap, double-tap, hold and flick. Each game lists its controls for the device before it
-starts. Best scores are kept by the browser, so each computer account and browser has its own, and
-clearing website data clears them.
+starts.
+
+## High scores
+
+Each game keeps a top 5 for each level (or a count of wins against the computer). After a good game,
+kids type a name or initials, or pick one used before. **High scores** on the menu shows every list.
+
+Scores live in the browser (localStorage), so each device and browser has its own, nothing is sent
+anywhere, and clearing website data clears them.
 
 ## With Kids Time Tracker
 

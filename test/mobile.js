@@ -66,10 +66,31 @@ const SIZES = { phone: [390, 664], small: [320, 480], sideways: [750, 342], ipad
         if (c.width < st.width * 0.85 && c.height < st.height * 0.85) out.push(id + ': board too small');
         if (st.width * st.height < innerWidth * innerHeight * 0.4) out.push(id + ': too little room for the board');
         const hud = [...document.getElementById('hud').children].map(box), music = box(document.getElementById('music'));
+        if (music.bottom > c.top + 1 || hud.some(r => r.bottom > c.top + 1)) out.push(id + ': top bar covers the board');
         if (hud.some(r => !inside(r) || r.top < music.bottom && r.bottom > music.top && r.left < music.right)) out.push(id + ': scores do not fit');
         return out;
       }, id));
     }
+    // Naming a score, the result, and the high score page
+    const fits = async (what, sel) => {
+      await shot(what);
+      problems.push(...await page.evaluate(([what, sel]) => [...document.querySelectorAll(sel)].filter(e => {
+        const r = e.getBoundingClientRect(); return r.right > innerWidth + 1 || r.bottom > innerHeight + 1 || r.left < -1 || r.top < -1;
+      }).map(e => what + ' does not fit: ' + (e.textContent || e.tagName)), [what, sel]));
+    };
+    await page.evaluate(() => {
+      Scores.saved.names = ['Mia', 'Alexander', 'Theo', 'Grandma', 'JH'];
+      for (const g of Arcade.games) Scores.saved.scores[g.id + ':0'] = ['Alexander', 'Mia', 'Theo', '', 'JH'].map((n, i) => ({ n, s: g.record === 'low' ? 5 + i : 12340 - i * 100 }));
+      Arcade.open('snake'); Arcade.chooseLevel(0); Arcade.start(); Arcade.skip(2);
+      Arcade.finish({ score: 12300, text: 'You bumped into yourself.' });
+    });
+    await fits('name', '.panel button, .panel input');
+    await page.locator('.names button').nth(0).tap();
+    await fits('result', '.panel button, .panel td');
+    await page.locator('#home').tap(); await page.locator('#showScores').tap();
+    await shot('scores');
+    if (await page.evaluate(() => document.getElementById('scores').scrollWidth > innerWidth)) problems.push('high score page too wide');
+    await page.locator('#scoresBack').tap(); await fits('menu again', '#menu header *');
     console.log(name.padEnd(14), problems.length ? problems : 'layout ok');
     return problems;
   }

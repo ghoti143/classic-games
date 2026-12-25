@@ -6,20 +6,9 @@
   const LEVELS = ['Easy', 'Medium', 'Hard'];
   const STEP = 1 / 60;
 
-  // ---- Saved data, kept by the browser on this computer
-  let saved = { muted: false, music: undefined, level: {}, players: {}, best: {} };
-  try {
-    const text = localStorage.getItem('classic-games');
-    if (text) saved = Object.assign(saved, JSON.parse(text));
-  } catch (e) { /* unreadable save: start fresh */ }
-  // Anyone who had already turned the sound off should not be surprised by music.
-  if (saved.music === undefined) saved.music = !saved.muted;
-  function save() {
-    const text = JSON.stringify(saved);
-    try { localStorage.setItem('classic-games', text); } catch (e) { /* not fatal */ }
-  }
+  const saved = Scores.load(), save = () => Scores.save();
 
-  // ---- State: menu, ready, count, play, paused, over
+  // ---- State: menu, scores, ready, count, play, paused, over
   let state = 'menu', info = null, game = null, level = 1, players = 1;
   let away = false;   // another app or the time tracker is in front
   let hud = {}, countdown = 0, overAt = 0, cursor = 0, acc = 0, last = 0;
@@ -60,13 +49,12 @@
     over: finish,
   };
 
-  const bestKey = () => info.id + ':' + level;
+  const amount = (g, n) => n + (g.record === 'wins' ? (n === 1 ? ' win' : ' wins') : g.unit || '');
   function bestText() {
-    const b = saved.best[bestKey()];
     if (players === 2) return null;
-    if (info.record === 'wins') return ['Wins', b || 0];
-    if (b === undefined) return null;
-    return ['Best', b + (info.unit || '')];
+    const b = Scores.best(info, level);
+    if (info.record === 'wins') return ['Wins', b];
+    return b === undefined ? null : ['Best', amount(info, b)];
   }
   let hudShown = '';
   function showHud() {
@@ -95,6 +83,7 @@
   function panel(...parts) {
     const p = el('div', 'panel');
     p.append(...parts.filter(Boolean));
+    if (document.activeElement) document.activeElement.blur();
     overlay.textContent = '';
     overlay.append(p);
     overlay.hidden = false;
@@ -106,7 +95,8 @@
   }
 
   function showMenu() {
-    state = 'menu'; game = null; release();
+    state = 'menu'; game = null; naming = null; release();
+    $('scores').hidden = true;
     $('play').hidden = true; $('menu').hidden = false; $('menu').scrollTop = 0;
     highlight(cursor);
   }
@@ -144,7 +134,11 @@
     const lv = !(players === 2 && info.levelsOnlySolo) && el('div', 'row');
     if (lv) LEVELS.forEach((name, i) => lv.append(el('button', i === level ? 'sel' : '', name, () => chooseLevel(i))));
     panel(el('h2', '', info.name), el('p', '', info.goal), keys, two, lv,
-      lv && el('p', 'note', info.notes[level]), goButton('Play', start));
+      lv && el('p', 'note', info.notes[level] + topLine()), goButton('Play', start));
+  }
+  function topLine() {
+    const top = players === 1 && Scores.list(info, level)[0];
+    return top ? ' Top: ' + (top.n ? top.n + ', ' : '') + amount(info, top.s) + '.' : '';
   }
   function chooseLevel(i) { level = saved.level[info.id] = clamp(i, 0, 2); save(); ready(); }
   function choosePlayers(n) { players = saved.players[info.id] = n; save(); ready(); }
@@ -167,33 +161,76 @@
       el('button', 'second', 'Pick another game', showMenu));
   }
 
+  /// A table of the top scores; `mine` is the entry to light up.
+  function board(g, lv, mine) {
+    const t = el('table', 'board');
+    Scores.list(g, lv).forEach((e, i) => {
+      const tr = el('tr', e === mine ? 'mine' : '');
+      tr.append(el('td', '', i + 1), el('td', '', e.n || '???'), el('td', '', e.s));
+      t.append(tr);
+    });
+    return t;
+  }
+
   /// result: { score?, win?, title?, text? }
+  let naming = null;   // while asking who played: { choose(name), names, at, input }
   function finish(result) {
     if (state !== 'play') return;
     state = 'over'; overAt = performance.now(); release(); playMusic();
-    const old = saved.best[bestKey()];
-    let note = '', record = false;
-    if (players === 1) {
-      if (info.record === 'wins') {
-        if (result.win) saved.best[bestKey()] = (old || 0) + 1;
-      } else if (info.record === 'low') {
-        record = result.win && (old === undefined || result.score < old);
-      } else {
-        record = result.score > 0 && (old === undefined || result.score > old);
-      }
-      if (record) { saved.best[bestKey()] = result.score; note = old === undefined ? 'First score on the board!' : 'New best!'; }
-      save();
-    }
-    if (result.win || record) Sound.win(); else Sound.bad();
+    const entry = players === 1 ? Scores.add(info, level, result) : null;
+    const place = entry && info.record !== 'wins' ? Scores.list(info, level).indexOf(entry) : -1;
+    if (result.win || place === 0) Sound.win(); else Sound.bad();
     showHud(); render();
-    panel(el('h2', '', result.title || (result.win ? 'You win!' : 'Game over')),
-      result.text && el('p', '', result.text),
+    const head = [el('h2', '', result.title || (result.win ? 'You win!' : 'Game over')), result.text && el('p', '', result.text),
       result.score !== undefined && players === 1 && (info.record !== 'low' || result.win) &&
-        el('p', 'big', result.score + (info.unit || ' points')),
-      note && el('p', 'big', note),
+        el('p', 'big', result.score + (info.unit || ' points'))];
+    if (entry) askName(head, entry, place); else showResult(head, null);
+  }
+
+  function askName(head, entry, place) {
+    const done = name => { naming = null; showResult(head, name ? Scores.sign(info, level, entry, name) : entry); };
+    const names = saved.names.slice(0, 6), row = el('div', 'names');
+    names.forEach(n => row.append(el('button', '', n, () => done(n))));
+    const input = el('input');
+    input.type = 'text'; input.maxLength = Scores.NAME_LENGTH; input.placeholder = names.length ? 'New name' : 'Name or initials';
+    input.setAttribute('aria-label', 'Name or initials');
+    for (const k of ['autocomplete', 'autocorrect']) input.setAttribute(k, 'off');
+    input.setAttribute('autocapitalize', 'words'); input.spellcheck = false; input.enterKeyHint = 'done';
+    const submit = () => { const n = Scores.clean(input.value); if (n) done(n); else input.focus(); };
+    const type = el('div', 'type');
+    type.append(input, el('button', '', 'Save', submit));
+    naming = { done, submit, names, at: 0, input, row };
+    const what = place < 0 ? 'Who won?' : place === 0 ? 'New best! Who played?' : 'Number ' + (place + 1) + ' on the list! Who played?';
+    panel(...head, el('p', 'big', what), names.length && row, type, el('button', 'second', 'Skip', () => done('')));
+    markName();
+    // With a keyboard and no names to pick from yet, get ready for typing.
+    if (!names.length && !touch) setTimeout(() => { if (naming && naming.input === input) input.focus(); }, 700);
+  }
+  function markName() { [...naming.row.children].forEach((b, i) => b.classList.toggle('sel', i === naming.at)); }
+
+  function showResult(head, entry) {
+    const any = players === 1 && Scores.list(info, level).length;
+    panel(...head, any && el('p', 'boardname', LEVELS[level] + (info.record === 'wins' ? ' wins' : ' top 5')), any && board(info, level, entry),
       goButton('Play again', start),
       el('button', 'second', 'Change level', ready),
       el('button', 'second', 'Pick another game', showMenu));
+    overlay.firstChild.classList.add('result');
+  }
+
+  let scoreLevel = 0;
+  function showScores() {
+    state = 'scores';
+    $('menu').hidden = true; $('scores').hidden = false;
+    $('scoreLevels').textContent = $('boards').textContent = '';
+    LEVELS.forEach((name, i) => $('scoreLevels').append(el('button', i === scoreLevel ? 'sel' : '', name, () => { scoreLevel = i; showScores(); })));
+    for (const g of Arcade.games) {
+      const card = el('div', 'boardcard'), name = el('h2', '', g.name), list = Scores.list(g, scoreLevel);
+      name.style.background = g.color;
+      const unit = { wins: 'wins', low: (g.unit || '').trim() + ', fewest first' }[g.record] || (g.unit || 'points').trim();
+      card.append(name, list.length ? board(g, scoreLevel) : el('p', '', 'No scores yet'));
+      if (list.length) card.append(el('p', '', unit));
+      $('boards').append(card);
+    }
   }
 
   function setMuted(m) {
@@ -219,7 +256,7 @@
 
   // ---- Frame loop
   function resize() {
-    if (state === 'menu') return;
+    if (!game) return;
     const area = $('stage').getBoundingClientRect();
     const small = innerWidth < 1000 || innerHeight < 520, gapX = small ? 8 : 24, gapY = small ? 4 : 14;
     const scale = Math.max(0.1, Math.min((area.width - gapX) / view[2], (area.height - gapY) / view[3]));
@@ -268,9 +305,18 @@
 
   addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.key === 'Tab') return;
+    if (document.activeElement && document.activeElement.tagName === 'INPUT') {
+      if (e.key === 'Enter' && !e.isComposing && !e.repeat && naming) { e.preventDefault(); naming.submit(); }
+      else if (e.key === 'Escape' && naming) naming.done('');
+      return;
+    }
     const k = NAMES[e.key] || e.key.toLowerCase(), dir = WASD[k] || (DIRS[k] ? k : null);
     // Let a button reached with Tab be pressed normally.
     if ((k === 'enter' || k === 'space') && document.activeElement && document.activeElement.tagName === 'BUTTON') { Sound.wake(); return; }
+    if (naming && performance.now() - overAt >= 900 && !e.repeat && /^[\p{L}\p{N}]$/u.test(e.key)) {
+      naming.input.focus();   // just start typing; this key goes into the box
+      return;
+    }
     e.preventDefault();
     Sound.wake();
     const yes = k === 'enter' || k === 'space';
@@ -280,6 +326,9 @@
         const c = cursor % n + DIRS[dir][0], r = Math.floor(cursor / n) + DIRS[dir][1];
         if (c >= 0 && c < n && r >= 0 && r * n < 12) { highlight(r * n + c); Sound.tick(); }
       } else if (yes && !e.repeat) open(Arcade.games[cursor].id);
+    } else if (state === 'scores') {
+      if (k === 'esc') showMenu();
+      else if (dir === 'left' || dir === 'right') { scoreLevel = clamp(scoreLevel + DIRS[dir][0], 0, 2); showScores(); }
     } else if (state === 'ready') {
       if (dir === 'left' || dir === 'right') {
         if (!(players === 2 && info.levelsOnlySolo)) chooseLevel(level + DIRS[dir][0]);
@@ -293,7 +342,13 @@
     } else if (state === 'over') {
       // Short wait, so a kid still mashing keys gets to see the score.
       if (e.repeat || performance.now() - overAt < 900) return;
-      if (yes) start(); else if (k === 'esc') showMenu();
+      if (naming) {
+        const n = naming.names.length;
+        if (k === 'esc') naming.done('');
+        else if (yes) { if (n) naming.done(naming.names[naming.at]); else naming.input.focus(); }
+        else if (dir && n) { naming.at = (naming.at + (dir === 'left' || dir === 'up' ? n - 1 : 1)) % n; markName(); }
+        overAt = performance.now() - 400;   // a short wait before the next key counts
+      } else if (yes) start(); else if (k === 'esc') showMenu();
     } else if (k === 'esc' || k === 'p') {
       if (!e.repeat) pause();
     } else {
@@ -461,7 +516,8 @@
   addEventListener('focus', () => setAway(false));
   document.addEventListener('visibilitychange', () => { setAway(document.hidden); });
 
-  $('home').onclick = showMenu;
+  $('home').onclick = $('scoresBack').onclick = showMenu;
+  $('showScores').onclick = showScores;
   $('pause').onclick = () => (state === 'paused' ? begin() : pause());
   $('sound').onclick = $('menuSound').onclick = e => { setMuted(!Sound.muted); save(); e.currentTarget.blur(); };
   $('music').onclick = $('menuMusic').onclick = e => { setMusic(!Music.on); save(); e.currentTarget.blur(); };
@@ -485,7 +541,7 @@
   });
 
   Object.assign(Arcade, {
-    open, start, pause, setAway, showMenu, chooseLevel, choosePlayers,
+    open, start, pause, finish, setAway, showMenu, chooseLevel, choosePlayers,
     state: () => state, game: () => game, view: () => view, hud: () => hud,
     /// For tests: run the game forward without waiting for real time.
     skip(seconds) { for (let t = 0; t < seconds; t += STEP) advance(STEP); render(); },

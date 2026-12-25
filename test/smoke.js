@@ -117,6 +117,45 @@ const { chromium } = require('playwright');
   await tab.reload(); await tab.keyboard.press('ArrowRight'); await tab.waitForTimeout(250);
   assert.deepStrictEqual(await tab.evaluate(() => [Music.on, Sound.muted, Music.name]), [false, true, null]);
 
+  // High scores and names
+  const kid = await newPage(), at = fn => kid.evaluate(fn), text = sel => kid.textContent(sel);
+  await at(() => { localStorage.setItem('classic-games', JSON.stringify({ muted: true, level: { snake: 1 }, best: { 'snake:1': 30, 'paddle:0': 2 } })); });
+  await kid.reload();
+  const play = (id, lv, result) => kid.evaluate(([id, lv, result]) => {
+    Arcade.open(id); if (Arcade.games.find(g => g.id === id).two) Arcade.choosePlayers(1); Arcade.chooseLevel(lv); Arcade.start(); Arcade.skip(2); Arcade.finish(result);
+  }, [id, lv, result]);
+  const list = (id, lv) => kid.evaluate(([id, lv]) => Scores.list(Arcade.games.find(g => g.id === id), lv).map(e => (e.n || '?') + e.s).join(' '), [id, lv]);
+  assert.strictEqual(await list('snake', 1), '?30', 'old best is kept');
+  await play('snake', 1, { score: 50 });
+  assert.match(await text('.panel'), /New best! Who played/);
+  assert.strictEqual(await list('snake', 1), '?50 ?30', 'saved before anyone types');
+  await kid.waitForTimeout(950);
+  await kid.keyboard.press('Space'); await kid.keyboard.press('Enter');
+  assert.match(await text('.panel'), /Who played/, 'mashing Space does not skip the name');
+  await kid.keyboard.type(' Mia p');
+  await kid.keyboard.press('Enter');
+  assert.strictEqual(await list('snake', 1), 'Mia p50 ?30'); assert.match(await text('.board .mine'), /Mia p50/);
+  await play('snake', 1, { score: 40 }); await kid.fill('input', '<b>Al</b>exander'); await kid.click('.type button');
+  assert.strictEqual(await list('snake', 1), 'Mia p50 <b>Al</b>e40 ?30');
+  await play('snake', 1, { score: 40 }); await kid.fill('input', 'mia P'); await kid.click('.type button');
+  assert.strictEqual(await list('snake', 1), 'Mia p50 <b>Al</b>e40 Mia p40 ?30', 'same kid, ties go below');
+  await play('snake', 1, { score: 60 }); await kid.waitForTimeout(950); await kid.keyboard.press('ArrowRight'); await kid.waitForTimeout(520); await kid.keyboard.press('Space');
+  assert.strictEqual(await list('snake', 1), '<b>Al</b>e60 Mia p50 <b>Al</b>e40 Mia p40 ?30');
+  assert.strictEqual(await at(() => Arcade.state()), 'over', 'choosing a name does not restart the game');
+  await play('snake', 1, { score: 30 }); assert(!/Who played/.test(await text('.panel'))); assert.strictEqual(await kid.locator('.board tr').count(), 5);
+  await play('snake', 1, { score: 0 }); assert(!/Who played/.test(await text('.panel')));
+  await play('memory', 0, { win: true, score: 9 }); await kid.locator('.names button').nth(0).click();
+  await play('memory', 0, { win: true, score: 7 }); await kid.locator('.names button').nth(1).click();
+  assert.strictEqual(await list('memory', 0), 'Mia p7 <b>Al</b>e9', 'fewest first');
+  await play('mines', 0, { win: false, score: 3 }); assert.strictEqual(await list('mines', 0), '');
+  await play('paddle', 0, { win: true }); await kid.click('.names button >> nth=0'); await play('paddle', 0, { win: true }); await kid.click('.names button >> nth=0');
+  await play('paddle', 0, { win: false }); assert.match(await text('#hud'), /Wins4/);
+  assert.strictEqual(await list('paddle', 0), '?2 Mia p2');
+  await kid.reload(); assert.strictEqual(await list('paddle', 0), '?2 Mia p2', 'still there after a reload');
+  await kid.click('#showScores'); assert.match(await text('#boards'), /Mia p/); await kid.keyboard.press('ArrowRight'); assert.match(await text('#boards'), /60/);
+  if (shots) await kid.screenshot({ path: path.join(shots, 'scores.png') });
+  await kid.keyboard.press('Escape'); assert.strictEqual(await at(() => Arcade.state()), 'menu');
+
   // Every bar has eight steps, and the busiest bar text fits the smallest window.
   assert(await tab.evaluate(() => Object.values(TUNES).every(t => Music.compile(t).length === 128)));
   await tab.setViewportSize({ width: 1040, height: 632 });
