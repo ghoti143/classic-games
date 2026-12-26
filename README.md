@@ -1,6 +1,6 @@
 # Classic Games
 
-Sixteen classic games for kids, played in the browser. No ads, accounts or links out.
+Eighteen classic games for kids, played in the browser. No ads, accounts or links out.
 
 **Play: https://ghoti143.github.io/classic-games/**
 
@@ -14,6 +14,7 @@ Sixteen classic games for kids, played in the browser. No ads, accounts or links
 | Space Rocks | Asteroids | 1 |
 | Maze Muncher | Pac-Man | 1 |
 | Hop Home | Frogger | 1 |
+| Fox Run | Super Mario Bros. | 1 |
 | Barrel Climb | Donkey Kong | 1 |
 | Flappy Bee | Flappy Bird | 1 |
 | Mine Finder | Minesweeper | 1 |
@@ -21,6 +22,7 @@ Sixteen classic games for kids, played in the browser. No ads, accounts or links
 | Memory Match | Concentration | 1 or 2 |
 | Four in a Row | Connect Four | 1 or 2 |
 | Checkers | Checkers | 1 or 2 |
+| Island Builders | Catan | 1 or 2, plus the computer |
 | Copy Cat | Simon | 1 |
 
 Every game has Easy, Medium and Hard, shows its controls before it starts and keeps high

@@ -20,7 +20,7 @@ const { chromium } = require('playwright');
   await shotOf(page, 'menu');
 
   const ids = await page.evaluate(() => Arcade.games.map(g => g.id));
-  assert.strictEqual(ids.length, 16);
+  assert.strictEqual(ids.length, 18);
 
   // Random play: 4 simulated minutes per game and level.
   // Each game gets its own page and browser context, one worker per CPU core.
@@ -51,8 +51,7 @@ const { chromium } = require('playwright');
     await shot(id + '-play');
     await page.close();
   } };
-  await Promise.all(Array.from({ length: Math.min(4, os.cpus().length) }, worker));
-  assert.deepStrictEqual(errors, []);
+  const randomPlay = Promise.all(Array.from({ length: Math.min(4, os.cpus().length) }, worker));   // the checks below run meanwhile
 
   // Focused checks
   const facts = await page.evaluate(() => {
@@ -147,13 +146,72 @@ const { chromium } = require('playwright');
       return g.score >= 8 || g.score;
     }).join();
 
+    // Fox Run: a simple runner that cannot be hurt gets from the start to the flag on every level
+    const fox = Arcade.games.find(q => q.id === 'fox').parts, foxPress = (key, down) => dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup', { key, cancelable: true }));
+    f.foxPieces = Object.entries(fox.PIECES).filter(([, p]) => p.some(r => r.length !== 16)).map(([n]) => n).join();
+    f.foxStuck = fox.LEVELS.map((L, i) => {
+      g = go('fox', 1); g.at = i; g.load(); g.hurt = () => {}; g.enemies = g.enemies.filter(e => e.k !== 'b');
+      const lives = g.lives; foxPress('ArrowRight', true); let was = 0, still = 0;
+      for (let n = 0; n < 9000 && !g.won && Arcade.state() === 'play'; n++) {
+        const m = g.me, c = Math.floor((m.x + 30) / 40), r = Math.floor(m.y / 40), hole = m.ground && ![r, r + 1, r + 2, r + 3, r + 4].some(q => g.solid(c, q) || g.tile(c, q) === '-');
+        still = Math.abs(m.x - was) < 0.5 ? still + 1 : 0; was = m.x;
+        if (m.ground && (hole || still > 3)) { foxPress(' ', false); foxPress(' ', true); }
+        Arcade.skip(1 / 60);
+      }
+      foxPress(' ', false); foxPress('ArrowRight', false);
+      return g.won ? (g.lives < lives ? L.name + ' lost ' + (lives - g.lives) : '') : L.name + ' stuck at ' + Math.round(g.me.x / 40) + ' lives ' + g.lives;
+    }).filter(Boolean).join('; ');
+    // Stomping: a walker goes flat; the boss takes 4 hits on Medium, and guards the flag
+    g = go('fox', 1); g.enemies = [{ k: 'e', x: 300, y: 520, x0: 300, dir: -1, vy: 0, hp: 1, t: 1 }]; Object.assign(g.me, { x: 300, y: 440, vy: 100 }); Arcade.skip(0.7); f.foxStomp = g.enemies.length + ' ' + g.lives;
+    g.lives = 1; g.me.y = 700; Arcade.skip(2); f.foxOver = Arcade.state();
+    g = go('fox', 1); g.at = 5; g.load(); const king = g.enemies.find(e => e.k === 'b'); let hits = 0;
+    g.me.x = g.goal.x + 5; Arcade.skip(0.1); f.foxGuard = !g.won;
+    while (g.enemies.includes(king) && hits < 9) { king.up = false; king.t = 9; king.hurt = 0; Object.assign(g.me, { x: king.x, y: king.y - 90, vy: 200 }); g.safe = 9; Arcade.skip(0.15); hits++; }
+    f.foxBoss = hits;
+
+    // Island Builders: the board is right, and computers can finish whole games by the rules
+    g = go('island', 1);
+    f.island = [g.hexes.length, g.verts.length, g.edges.length, g.edges.filter(e => e.coast).length, g.ports.length].join();
+    f.islandGames = [0, 1, 2].map(lv => {
+      let done = 0, rounds = [];
+      for (let n = 0; n < 4; n++) {
+        g = go('island', lv); g.humans = 0; g.refresh();
+        for (let i = 0; i < 4000 && Arcade.state() === 'play'; i++) {
+          Arcade.skip(0.5);
+          if (g.p.some(q => q.hand.some(v => v < 0 || v % 1)) || [0, 1, 2].some(p => g.count(p, 'road') > 15 || g.count(p, 'house') > 5 || g.count(p, 'city') > 4)) return 'broken';
+          if (g.build.some((b, v) => b && g.verts[v].adj.some(a => g.build[a]))) return 'too close';
+        }
+        if (Arcade.state() === 'over') done++; rounds.push(g.round);
+      }
+      return done === 4 ? 'ok' : done + ' of 4, rounds ' + rounds;
+    }).join(); window.islandRounds = g.round;
+    // Longest road: five in a row counts, an enemy house in the middle cuts it
+    g = go('island', 1); g.build.fill(null); g.roads.fill(-1);
+    const hx = g.hexes[9].verts, edge = (a, b) => g.edges.findIndex(e => e.a === a && e.b === b || e.a === b && e.b === a);
+    for (let i = 0; i < 5; i++) g.roads[edge(hx[i], hx[i + 1])] = 0;
+    g.measure(); f.islandRoad = g.p[0].road + ' ' + g.longest; g.build[hx[2]] = { p: 1, city: false }; g.measure(); f.islandRoad += ' ' + g.p[0].road + ' ' + g.longest;
+    // A person's turn through the real buttons: setup, roll, build a road, swap with the harbor, end
+    g = go('island', 0);
+    const tapBtn = l => { const b = g.buttons.find(q => q.label === l); g.pointer('down', b.x, b.y); }, tapSpot = () => g.pointer('down', g.spots[0].x, g.spots[0].y);
+    for (let i = 0; i < 400 && g.order.length; i++) { if (g.spots.length) tapSpot(); Arcade.skip(0.2); }
+    for (let i = 0; i < 50 && g.phase !== 'roll'; i++) Arcade.skip(0.2);
+    g.p[0].hand = [6, 1, 0, 0, 0]; g.land = function (n) { this.phase = 'main'; this.actor = this.turn; this.refresh(); };
+    tapBtn('Roll'); Arcade.skip(1); tapBtn('road'); const roadsWere = g.count(0, 'road'); tapSpot();
+    f.islandTurn = g.count(0, 'road') - roadsWere + ' ' + g.p[0].hand.join('');
+    const rate = g.rate(0, 0); tapBtn('trade'); tapBtn('wood'); tapBtn('ore'); tapBtn('Harbor'); f.islandSwap = g.p[0].hand[4] + ' ' + (g.p[0].hand[0] === 5 - rate);
+    tapBtn('End turn'); f.islandNext = g.turn;
+
     go('aliens', 0); dispatchEvent(new Event('blur')); f.blur = Arcade.state();
     return f;
   });
+  await randomPlay;
+  assert.deepStrictEqual(errors, []);
   console.log(facts);
   assert.deepStrictEqual(facts, { mazeUnreachable: 0, blocksLines: 1, snakeWall: 'over', snakeWrap: 'play', minesFirstClickSafe: 200, fourBlocks: 1 + 1, fourWins: 'over', copycat: 8, memory: 'over 6', blur: 'paused',
     climbWon: true, climbStage: 1, climbJumps: 'true,true,true', hammer: '0 200', merge: '4400:8 4400:4 4400:4 4400:4',
-    checkersOpen: 7, checkersForced: '44>26', checkersAgain: '1 8', checkersAfter: '2 1', checkersEnded: 3, checkersQuick: true, flap: 'true,true,true' });
+    checkersOpen: 7, checkersForced: '44>26', checkersAgain: '1 8', checkersAfter: '2 1', checkersEnded: 3, checkersQuick: true, flap: 'true,true,true',
+    foxPieces: '', foxStuck: '', foxStomp: '0 4', foxOver: 'over', foxGuard: true, foxBoss: 4,
+    island: '19,54,72,30,9', islandGames: 'ok,ok,ok', islandRoad: '5 0 3 null', islandTurn: '1 50000', islandSwap: '1 true', islandNext: 1 });
   assert.deepStrictEqual(errors, []);
 
   // Music: right tune in the right place, its own switch, and quiet whenever play stops.
