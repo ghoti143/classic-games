@@ -1,6 +1,6 @@
 # Classic Games
 
-Eighteen classic games for kids, played in the browser. No ads, accounts or links out.
+Twenty-three classic games for kids, played in the browser. No ads, accounts or links out.
 
 **Play: https://ghoti143.github.io/classic-games/**
 
@@ -11,11 +11,15 @@ Eighteen classic games for kids, played in the browser. No ads, accounts or link
 | Paddle Duel | Pong | 1 or 2 |
 | Brick Breaker | Breakout | 1 |
 | Alien Attack | Space Invaders | 1 |
+| Star Swarm | Galaga | 1 |
+| Meteor Defense | Missile Command | 1 |
 | Space Rocks | Asteroids | 1 |
 | Maze Muncher | Pac-Man | 1 |
 | Hop Home | Frogger | 1 |
 | Fox Run | Super Mario Bros. | 1 |
 | Barrel Climb | Donkey Kong | 1 |
+| Alien Commando | Contra | 1 or 2 |
+| Marble Run | Marble Madness | 1 |
 | Flappy Bee | Flappy Bird | 1 |
 | Mine Finder | Minesweeper | 1 |
 | Double Up | 2048 | 1 |
@@ -23,6 +27,7 @@ Eighteen classic games for kids, played in the browser. No ads, accounts or link
 | Four in a Row | Connect Four | 1 or 2 |
 | Checkers | Checkers | 1 or 2 |
 | Island Builders | Catan | 1 or 2, plus the computer |
+| Oregon or Bust | The Oregon Trail | 1 |
 | Copy Cat | Simon | 1 |
 
 Every game has Easy, Medium and Hard, shows its controls before it starts and keeps high
@@ -52,5 +57,6 @@ Games pause by themselves when the tracker's screen appears.
 `site/index.html` in a browser to try a change. Pushing to `main` publishes it. To add a game, copy a
 file in `site/js/games` and list it in `index.html`.
 
-`node test/smoke.js` plays every game with random input, and `node test/mobile.js` checks phone and
-tablet layouts and touch controls (both need Playwright).
+`node test/smoke.js` plays every game with random input, `node test/bots.js` proves the
+longer games can be finished, and `node test/mobile.js` checks phone and
+tablet layouts and touch controls (all need Playwright).

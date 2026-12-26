@@ -8,8 +8,8 @@ const { chromium } = require('playwright');
   const shots = process.argv[2];
   const browser = await chromium.launch();
   const errors = [];
-  const newPage = async () => {
-    const p = await browser.newPage({ viewport: { width: 1280, height: 800 } });
+  const newPage = async (sharpness = 1) => {
+    const p = await browser.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: sharpness });
     p.on('pageerror', e => errors.push(e.stack));
     p.on('console', m => { if (m.type() === 'error') errors.push(m.text()); });
     await p.goto('file://' + path.resolve(__dirname, '../site/index.html'));
@@ -20,13 +20,15 @@ const { chromium } = require('playwright');
   await shotOf(page, 'menu');
 
   const ids = await page.evaluate(() => Arcade.games.map(g => g.id));
-  assert.strictEqual(ids.length, 18);
+  assert.strictEqual(ids.length, 23);
 
   // Random play: 4 simulated minutes per game and level.
   // Each game gets its own page and browser context, one worker per CPU core.
-  const queue = [...ids];
+  // Slowest first, and drawn at low resolution, which saves most of the time.
+  const slow = ['island', 'maze', 'hop', 'marble', 'checkers', 'meteor', 'climb', 'trail', 'memory', 'commando', 'aliens'];
+  const queue = [...slow, ...ids.filter(id => !slow.includes(id))];
   const worker = async () => { while (queue.length) {
-    const id = queue.shift(), page = await newPage(), shot = name => shotOf(page, name);
+    const id = queue.shift(), page = await newPage(shots ? 1 : 0.25), shot = name => shotOf(page, name);
     await page.evaluate(i => Arcade.open(i), id);
     await shot(id + '-start');
     const stats = await page.evaluate(id => {
