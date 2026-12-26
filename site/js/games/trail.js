@@ -230,6 +230,14 @@
     goal: 'It is 1848. Get your family 2,000 miles to Oregon before the snow, and keep them alive.',
     keys: () => [['Click', 'the buttons (or arrow keys and Space)'], ['Camp', 'to rest, hunt, or change pace and meals'], ['Hunting', 'click to shoot, or arrows and Space'], ['Rafting', 'up and down, or click where to steer']],
     touch: () => [['Tap', 'the buttons'], ['Camp', 'to rest, hunt, or change pace and meals'], ['Hunting', 'tap the animals'], ['Rafting', 'slide up and down to steer']],
+    saves: {
+      get: g => (g.alive.length && g.mode !== 'end' ? keep(g, 'people bag money miles day stop pace meal weather graves thanks') : null),
+      set(g, d) {
+        Object.assign(g, d); g.queue = []; g.then = null; g.floor = null;
+        if (!g.day && !g.miles) { g.floor = { food: 0, oxen: 0, clothes: 0, bullets: 0, wheels: 0, medicine: 0 }; g.shop(); } else if (g.miles === STOPS[g.stop][0]) g.arrive(); else g.camp('Welcome back! You are camped by the trail.');
+        g.hud();
+      }, label: d => Math.floor(d.miles) + ' miles',
+    },
     notes: ['Lots of money and fewer illnesses.', 'Some money. Not everyone may make it.', 'Little money, and a harsh trail.'], view: env => (env.tall ? [0, 0, 600, 900] : null), create: env => new Game(env),
     icon(ctx) { const g = ctx.createLinearGradient(0, 0, 0, 160); g.addColorStop(0, '#6cc0f5'); g.addColorStop(1, '#ffe3b0'); ctx.fillStyle = g; ctx.fillRect(0, 0, 320, 200); peaks(ctx, 60, 130, 90, 120, '#8593b5', true); ctx.fillStyle = '#8ccf5f'; ctx.fillRect(0, 126, 320, 80); wagon(ctx, 108, 162, 1.05, 1, 4); },
   });

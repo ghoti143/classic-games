@@ -111,6 +111,14 @@
     keys: (n, tall, device) => [['Click', 'open a square'], [device === 'Mac' || device === 'Chromebook' ? 'Two-finger click' : 'Right-click', 'place a flag'], ['F', 'make normal clicks place flags']],
     touch: () => [['Tap', 'open a square'], ['Press and hold', 'place a flag'], ['Flag button', 'make taps place flags']],
     view: env => env.tall ? [0, 0, 600, 900] : null,
+    saves: {
+      get: g => (g.end ? null : Object.assign(keep(g, 'cols time laid'), { cells: g.cells.map(q => Object.assign({}, q)) })),
+      set(g, d) {   // a phone turned the other way swaps rows and columns
+        const turned = d.cols !== g.cols;
+        d.cells.forEach(q => { const o = g.cell(turned ? q.r : q.c, turned ? q.c : q.r); Object.assign(o, q, { c: o.c, r: o.r }); });
+        g.time = d.time; g.laid = d.laid; g.show();
+      }, label: d => Math.floor(d.time) + ' seconds',
+    },
     notes: ['Small field, 10 mines.', 'Bigger field, 28 mines.', 'Huge field, 55 mines.'],
     create: env => new Game(env),
     icon(ctx) {

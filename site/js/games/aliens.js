@@ -133,6 +133,7 @@
     touch: () => [['Slide', 'move and shoot at the same time'], ['Buttons', 'work too']],
     pads: [[['left', '', 'half'], ['right', '', 'half']], [['space', 'Fire', 'tall']]],
     view: env => env.tall ? [0, 0, 640, 760] : null,
+    saves: { at: g => g.wave, get: g => keep(g, 'wave score lives'), set(g, d) { Object.assign(g, d); g.load(); }, label: d => 'Wave ' + (d.wave + 1) },
     notes: ['Sleepy aliens and 5 lives.', '3 lives.', 'Fast aliens, lots of bombs.'],
     create: env => new Game(env),
     icon(ctx) {

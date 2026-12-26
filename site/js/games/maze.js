@@ -249,6 +249,7 @@
     touch: () => [['Swipe', 'move (the arrows work too)'], ['Side doors', 'pop out on the other side']],
     pads: 'cross', swipe: 'many',
     view: env => env.tall || env.touch ? [82, 0, 796, 600] : null,
+    saves: { at: g => g.stage, get: g => keep(g, 'stage score lives'), set(g, d) { Object.assign(g, d); g.load(); }, label: d => 'Stage ' + (d.stage + 1) },
     notes: ['Slow ghosts and 5 lives.', '3 lives.', 'Ghosts are nearly as fast as you.'],
     create: env => new Game(env),
     map: { MAP, START, solid },

@@ -146,6 +146,7 @@
     touch: () => [['Tap', 'hop forward'], ['Swipe', 'hop any way (arrows work too)'], ['Water', 'land on logs and lily pads only']],
     pads: 'cross', swipe: 'once', tap: 'up',
     view: env => env.tall || env.touch ? [66, 0, 828, 600] : null,
+    saves: { at: g => g.stage + '.' + g.homes.filter(Boolean).length, get: g => keep(g, 'stage score lives homes'), set(g, d) { Object.assign(g, d); g.load(); g.homes = d.homes; g.show(); }, label: d => 'Stage ' + (d.stage + 1) },
     notes: ['Slow traffic and 5 lives.', 'Busier road, 4 lives.', 'Fast and crowded, 3 lives.'],
     create: env => new Game(env),
     icon(ctx) {

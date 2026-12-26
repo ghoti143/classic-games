@@ -59,4 +59,4 @@ file in `site/js/games` and list it in `index.html`.
 
 `node test/smoke.js` plays every game with random input, `node test/bots.js` proves the
 longer games can be finished, and `node test/mobile.js` checks phone and
-tablet layouts and touch controls (all need Playwright).
+tablet layouts and touch controls. `node test/saves.js` saves and reopens every game that can be saved (all need Playwright).

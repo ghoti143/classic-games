@@ -137,6 +137,7 @@
     keys: () => [['← →', 'move (or use the mouse)'], ['Space', 'launch the ball'], ['W  3  S  +', 'wide, 3 balls, slow, extra life']],
     touch: () => [['Slide', 'slide your finger to move'], ['Tap', 'launch the ball'], ['W  3  S  +', 'wide, 3 balls, slow, extra life']],
     view: env => env.tall ? [0, 0, 600, 840] : null,
+    saves: { at: g => g.stage, get: g => keep(g, 'stage score lives'), set(g, d) { Object.assign(g, d); g.load(); }, label: d => 'Stage ' + (d.stage + 1) },
     notes: ['Big paddle and 5 lives.', '3 lives.', 'Small paddle, fast ball.'],
     create: env => new Game(env),
     icon(ctx) {

@@ -158,6 +158,7 @@
     goal: 'Roll the marble to the flag before time runs out. Do not fall off!',
     keys: () => [['Arrow keys', 'roll that way on the screen'], ['Mouse', 'or hold the button to pull the marble'], ['Watch out', 'black marbles push, green slime melts you'], ['Time', 'left over carries to the next track']],
     touch: () => [['Hold', 'a finger where you want to roll'], ['Watch out', 'black marbles push, green slime melts you'], ['Time', 'left over carries to the next track']],
+    saves: { at: g => g.at, get: g => keep(g, 'at score left'), set(g, d) { g.at = d.at; g.score = d.score; g.load(); g.left = d.left; g.show(); }, label: d => 'Track ' + (d.at + 1) },
     notes: ['Rails stop you falling off, and lots of time.', 'No rails.', 'No rails, less time and meaner marbles.'],
     view: env => (env.tall ? [210, 0, 540, 760] : null), create: env => new Game(env), parts: { TRACKS },
     icon(ctx) {

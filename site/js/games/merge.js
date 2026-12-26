@@ -84,6 +84,7 @@
     touch: () => [['Swipe', 'slide the tiles'], ['Tip', 'keep the biggest in a corner']],
     swipe: 'once',
     view: () => [0, 0, 600, 600],
+    saves: { get: g => (g.stuck ? null : keep(g, 'g score best')), set(g, d) { Object.assign(g, d); g.born = []; g.show(); }, label: d => d.score + ' points' },
     notes: ['Roomy 5 by 5 board.', 'Classic 4 by 4 board. Can you make 2048?', 'Tiny 3 by 3 board.'],
     create: env => new Game(env),
     parts: { squash },

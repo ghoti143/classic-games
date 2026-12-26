@@ -178,6 +178,10 @@
     touch: () => [['Slide', 'move sideways, or down to fall faster'], ['Tap', 'turn'], ['Flick down', 'drop'], ['Hold', 'save a piece for later']],
     pads: [[['left'], ['right'], ['down', '', 'wide']], [['up', 'Turn', 'wide'], ['space', 'Drop'], ['c', 'Save']]],
     view: env => env.tall || env.touch ? [205, 0, 550, 600] : null,
+    saves: {
+      get: g => (g.flash || g.dead ? null : Object.assign(keep(g, 'grid bag queue hold score lines'), { piece: g.p.k })),
+      set(g, d) { for (const k of ['grid', 'bag', 'queue', 'hold', 'score', 'lines']) g[k] = d[k]; g.spawn(d.piece); g.show(); }, label: d => d.lines + ' lines',
+    },
     notes: ['Blocks fall slowly.', 'Speeds up as you clear rows.', 'Starts fast and gets faster.'],
     create: env => new Game(env),
     icon(ctx) {

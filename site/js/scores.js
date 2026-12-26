@@ -57,9 +57,11 @@ const Scores = {
     const name = [...text.replace(/\s+/g, ' ').trim()].slice(0, this.NAME_LENGTH).join('').trim();
     return this.saved.names.find(n => n.toLowerCase() === name.toLowerCase()) || name;
   },
+  /// Remembers a name, latest first
+  know(name) { this.saved.names = [name, ...this.saved.names.filter(n => n !== name)].slice(0, 12); this.save(); },
   /// Puts a name on an entry from add(). Returns the entry to highlight.
   sign(game, level, entry, name) {
-    this.saved.names = [name, ...this.saved.names.filter(n => n !== name)].slice(0, 12);
+    this.know(name);
     if (game.record === 'wins') {
       const list = this.list(game, level);
       if (--entry.s <= 0) list.splice(list.indexOf(entry), 1);
@@ -68,4 +70,21 @@ const Scores = {
     this.save();
     return entry;
   },
+};
+
+// Saved games, kept apart from the scores: { game id: [slot, …] }, newest first.
+// A slot is { n: name, lv: level, p: players, d: what the game needs to carry on, what: 'Level 3', t: when }.
+// There is one slot per name and game. Read fresh each time, as another tab may have saved too.
+const Saves = {
+  MAX: 8,
+  all() { try { return JSON.parse(localStorage.getItem('classic-games-saves') || '{}') || {}; } catch (e) { return {}; } },
+  list(id) { return this.all()[id] || []; },
+  find(id, name) { return this.list(id).find(s => s.n === name); },
+  write(id, list) {
+    const all = this.all(); all[id] = list;
+    try { localStorage.setItem('classic-games-saves', JSON.stringify(all)); return true; } catch (e) { return false; }
+  },
+  /// Returns false when the browser would not store it.
+  put(id, slot) { return this.write(id, [slot, ...this.list(id).filter(s => s.n !== slot.n)]); },
+  remove(id, name) { return this.write(id, this.list(id).filter(s => s.n !== name)); },
 };

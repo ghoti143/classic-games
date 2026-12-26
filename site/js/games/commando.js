@@ -187,6 +187,7 @@
     keys: players => (players === 2 ? [['Red', 'W A S D, F shoots, G jumps'], ['Blue', 'arrows, period shoots, slash jumps'], ['Aim', 'up, down and diagonal; down ducks'], ['Letters', 'Machine gun, Spread gun, Laser']] : [['Arrow keys', 'run and aim; down ducks'], ['Space', 'jump (with down: drop off a ledge)'], ['F or X', 'shoot (hold it down)'], ['Letters', 'Machine gun, Spread gun, Laser']]),
     touch: () => [['Arrows', 'run and aim; down ducks'], ['Jump, Fire', 'hold Fire down'], ['Letters', 'Machine gun, Spread gun, Laser']],
     pads: ['cross', [['space', 'Jump', 'half'], ['f', 'Fire', 'half']]],
+    saves: { at: g => g.at, get: g => Object.assign(keep(g, 'at score cheat'), { men: g.men.map(m => keep(m, 'lives gun')) }), set(g, d) { Object.assign(g, { at: d.at, score: d.score, cheat: d.cheat }); d.men.forEach((m, i) => Object.assign(g.men[i], m)); g.load(); }, label: d => 'Stage ' + (d.at + 1) },
     notes: ['8 lives, and armor that stops one hit.', '5 lives.', '3 lives. Good luck, soldier!'], view: env => (env.tall ? [0, 0, 600, 600] : null), create: env => new Game(env), parts: { STAGES, PIECES },
     icon(ctx) { ctx.fillStyle = '#12352f'; ctx.fillRect(0, 0, 320, 200); for (const x of [40, 170, 290]) Draw.circle(ctx, x, 40, 60, '#1c5042'); ctx.fillStyle = '#5b4a33'; ctx.fillRect(0, 144, 320, 60); ctx.fillStyle = '#58c95e'; ctx.fillRect(0, 144, 320, 11); soldier(ctx, 92, 145, 1, -0.25, 0.8, false, '#ff5d5d', 2); for (let i = 0; i < 3; i++) Draw.circle(ctx, 172 + i * 26, 76 - i * 7, 7, C.yellow); alien(ctx, 266, 146, false); },
   });

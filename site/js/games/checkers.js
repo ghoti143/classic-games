@@ -157,6 +157,7 @@
     keys: () => [['Click', 'pick a glowing piece, then a dot'], ['Must jump', 'if you can take a piece, you have to'], ['Crown', 'reach the far side to move both ways']],
     touch: () => [['Tap', 'pick a glowing piece, then a dot'], ['Must jump', 'if you can take a piece, you have to'], ['Crown', 'reach the far side to move both ways']],
     view: () => [0, 0, 600, 600],
+    saves: { get: g => (g.end || g.anim ? null : keep(g, 'b turn chain quiet')), set(g, d) { g.chain = undefined; Object.assign(g, d); g.wait = 0.5; g.sel = g.chain === undefined ? null : g.chain; g.refresh(); }, label: d => d.b.filter(v => v % 2).length + ' against ' + d.b.filter(v => v && v % 2 === 0).length },
     notes: ['The computer makes mistakes.', 'The computer pays attention.', 'The computer plans ahead. Good luck!'],
     create: env => new Game(env),
     parts: { moves, hop },

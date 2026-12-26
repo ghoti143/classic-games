@@ -192,6 +192,7 @@
     touch: () => [['Arrows', 'walk and climb'], ['Jump', 'or tap the game to jump'], ['Hammer', 'smash barrels for 8 seconds']],
     pads: ['cross', [['space', 'Jump', 'tall']]],
     view: () => [0, 0, 640, 640],
+    saves: { at: g => g.stage, get: g => keep(g, 'stage score lives'), set(g, d) { Object.assign(g, d); g.load(); }, label: d => 'Stage ' + (d.stage + 1) },
     notes: ['Slow barrels and 5 lives.', 'Barrels can come down ladders. 3 lives.', 'Fast barrels, and lots of them.'],
     create: env => new Game(env),
     parts: { FLOORS, LADDERS },

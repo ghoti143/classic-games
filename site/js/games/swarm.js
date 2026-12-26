@@ -113,6 +113,7 @@
     keys: () => [['← →', 'move'], ['Space', 'shoot (hold it down)'], ['Letters', 'Double, Wide, Fast, Shield'], ['Divers', 'are worth twice as much']],
     touch: () => [['Slide', 'move; shoots by itself'], ['Letters', 'Double, Wide, Fast, Shield'], ['Divers', 'are worth twice as much']],
     pads: [[['left', '', 'half'], ['right', '', 'half']], [['space', 'Fire', 'tall']]],
+    saves: { at: g => g.wave, get: g => keep(g, 'wave score lives'), set(g, d) { Object.assign(g, d); g.wave--; g.next(); g.show(); }, label: d => 'Wave ' + d.wave },
     notes: ['5 ships and slow divers.', '3 ships.', '3 ships, quick divers and more shots.'], create: env => new Game(env),
     icon(ctx) { ctx.fillStyle = '#090b1a'; ctx.fillRect(0, 0, 320, 200); for (let i = 0; i < 30; i++) { ctx.fillStyle = '#6a74a8'; ctx.fillRect((i * 97) % 320, (i * 53) % 200, 2, 2); } foe(ctx, 'boss', 160, 42, 0, false, 1.4); foe(ctx, 'wasp', 84, 62, 0, false, 1.3); foe(ctx, 'wasp', 236, 62, 1, false, 1.3); foe(ctx, 'bug', 232, 122, 0, false, 1.3); ship(ctx, 130, 142, 1.3); Draw.box(ctx, 127, 78, 6, 24, 3, C.yellow); },
   });

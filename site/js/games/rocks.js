@@ -132,6 +132,7 @@
     touch: () => [['Slide', 'point the ship that way'], ['Tap', 'shoot'], ['Double-tap', 'zoom forward'], ['Buttons', 'work too']],
     pads: [[['left', '', 'half'], ['right', '', 'half']], [['up', 'Fly', 'half'], ['space', 'Fire', 'half']]],
     view: env => env.tall ? [0, 0, 640, 760] : null,
+    saves: { at: g => g.wave, get: g => keep(g, 'wave score lives nextLife'), set(g, d) { Object.assign(g, d); g.place(); g.load(); }, label: d => 'Wave ' + (d.wave + 1) },
     notes: ['Slow rocks, 5 lives and an aiming line.', '3 lives.', 'More rocks, faster rocks.'],
     create: env => new Game(env),
     icon(ctx) {

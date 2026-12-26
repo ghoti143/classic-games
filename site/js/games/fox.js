@@ -285,6 +285,7 @@
     touch: () => [['Arrows', 'run'], ['Jump', 'or tap the game; hold to go higher'], ['Stomp', 'jump on enemies, not spiky ones'], ['? blocks', 'bump them from below']],
     pads: [[['left', '', 'half'], ['right', '', 'half']], [['space', 'Jump', 'tall']]],
     view: env => (env.tall ? [0, 0, 600, 600] : null),
+    saves: { at: g => g.at + '.' + (g.checked ? 1 : 0), get: g => keep(g, 'at score coins lives big checked'), set(g, d) { Object.assign(g, d); g.load(); if (d.checked) { g.checked = d.checked; g.spawn(d.checked); } }, label: d => 'Level ' + (d.at + 1) },
     notes: ['6 lives, slow enemies, and berry power from the start.', '4 lives.', '3 lives, and quick enemies.'],
     create: env => new Game(env),
     parts: { LEVELS, PIECES },

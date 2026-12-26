@@ -61,6 +61,7 @@
     goal: 'Meteors are falling! Blow them up before they hit your six cities.',
     keys: () => [['Click', 'send a rocket there'], ['Keys', 'or arrows to aim and Space to fire'], ['Aim ahead', 'the blast needs a moment to grow'], ['Rockets', 'each base has only so many']],
     touch: () => [['Tap', 'send a rocket there'], ['Aim ahead', 'the blast needs a moment to grow'], ['Rockets', 'each base has only so many']],
+    saves: { at: g => g.wave, get: g => keep(g, 'wave score cities mark'), set(g, d) { Object.assign(g, d); g.wave--; g.next(); }, label: d => 'Wave ' + d.wave },
     notes: ['Slow meteors and big blasts.', 'Faster meteors.', 'Fast meteors, small blasts, fewer rockets.'], create: env => new Game(env),
     icon(ctx) { const g = ctx.createLinearGradient(0, 0, 0, 200); g.addColorStop(0, '#0b0d24'); g.addColorStop(1, '#45265c'); ctx.fillStyle = g; ctx.fillRect(0, 0, 320, 200); ctx.strokeStyle = 'rgba(255,140,60,.6)'; ctx.lineWidth = 9; ctx.beginPath(); ctx.moveTo(300, -10); ctx.lineTo(222, 66); ctx.stroke(); rock(ctx, 220, 68, 24, 0.4); Draw.circle(ctx, 108, 66, 36, C.orange); Draw.circle(ctx, 108, 66, 24, C.yellow); Draw.circle(ctx, 108, 66, 11, '#fff'); ctx.fillStyle = '#2f7d4f'; ctx.fillRect(0, 152, 320, 50); city(ctx, 100, 154, 1.2, 0); city(ctx, 215, 154, 1.2, 2); },
   });

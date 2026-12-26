@@ -130,3 +130,6 @@ const Sound = {
   bad() { this.tone(320, 0.45, { type: 'triangle', to: 70, vol: 0.14 }); },
   win() { [523, 659, 784, 1047].forEach((f, i) => this.tone(f, 0.18, { at: i * 0.11 })); },
 };
+
+/// A deep copy of some of an object's fields, for saved games: keep(game, 'score lives')
+const keep = (from, names) => JSON.parse(JSON.stringify(Object.assign({}, ...names.split(' ').map(k => ({ [k]: from[k] })))));

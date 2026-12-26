@@ -94,7 +94,72 @@
     return b;
   }
 
+  // ---- Saved games. Games that can be saved have `saves`: get(game) gives plain data to store
+  // (or null when it can't right now), set(game, data) puts it back, label(data) says how far it is.
+  // Games with `at` are saved at the start of each level (whenever at(game) changes); others at any moment.
+  let slot = null, snap = null, snapAt, snapIn = 0;   // whose saved game this is; the latest data
+  const plural = n => n + (n === 1 ? ' saved game' : ' saved games');
+  function takeSnap() {
+    if (!info.saves || !game) return;
+    if (info.saves.at) { const at = info.saves.at(game); if (at === snapAt) return; snapAt = at; }
+    const d = info.saves.get(game);
+    if (d) { snap = d; if (slot) store(slot); }
+  }
+  function store(name) { return Saves.put(info.id, { n: name, lv: level, p: players, d: snap, what: info.saves.label(snap), t: Date.now() }); }
+  function resume(s) {
+    level = s.lv; players = s.p;
+    build();
+    try { info.saves.set(game, JSON.parse(JSON.stringify(s.d))); render(); } catch (e) { build(); showSaves('Sorry, ' + s.n + '’s game could not be opened.'); return; }
+    slot = s.n; snap = s.d; snapAt = info.saves.at && info.saves.at(game);
+    begin();
+  }
+  let picking = null;   // the list of saved games on screen: { list, at, rows }
+  function showSaves(note) {
+    const list = Saves.list(info.id);
+    if (!list.length) { ready(); return; }
+    state = 'saves';
+    const box = el('div', 'saves'), rows = list.map(s => {
+      const row = el('div', 'save'), go = el('button', 'open', undefined, () => resume(s)), del = el('button', 'del', 'Delete', () => {
+        if (del.textContent === 'Delete') { del.textContent = 'Sure?'; del.classList.add('sure'); return; }
+        Saves.remove(info.id, s.n); showSaves();
+      });
+      const day = new Date(s.t).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+      go.append(el('b', '', s.n), el('span', '', [s.what, LEVELS[s.lv], s.p === 2 && '2 players', day].filter(Boolean).join(', ')));
+      row.append(go, del); box.append(row);
+      return row;
+    });
+    picking = { list, rows, at: 0 };
+    panel(el('h2', '', 'Saved games'), el('p', '', note || 'Who is playing ' + info.name + '?'), box, el('button', 'second', 'Back', ready));
+    markSave();
+  }
+  function markSave() { picking.rows.forEach((r, i) => r.classList.toggle('sel', i === picking.at)); }
+
+  function askSave(note) {
+    state = 'saving';
+    const names = saved.names.slice(0, 8), had = Saves.list(info.id);
+    const done = name => {
+      naming = null;
+      if (!name) { showPause(); return; }
+      const old = had.find(s => s.n === name);
+      if (!old && had.length >= Saves.MAX) { askSave('All ' + Saves.MAX + ' places are taken. Pick a name that has one, or delete an old game first.'); return; }
+      if (old) { askReplace(old); return; }
+      saveAs(name);
+    };
+    askWho(names, done, el('h2', '', 'Save game'), el('p', '', note || 'Whose game is this?'));
+  }
+  function askReplace(old) {
+    state = 'replace';
+    panel(el('h2', '', old.n + ' has a saved game'), el('p', '', 'It is at: ' + old.what + ', ' + LEVELS[old.lv] + '. This one is at: ' + info.saves.label(snap) + ', ' + LEVELS[level] + '.'),
+      goButton('Use another name', () => askSave()), el('button', 'second', 'Replace it', () => saveAs(old.n)), el('button', 'second', 'Cancel', showPause));
+  }
+  function saveAs(name) {
+    if (!store(name)) { showPause('This browser would not save the game. Private windows and full storage can cause that.'); return; }
+    slot = name; Scores.know(name); Sound.good(); showPause();
+  }
+
   function showMenu() {
+    if (state === 'play' || state === 'count') takeSnap();
+    slot = snap = picking = null;
     state = 'menu'; game = null; naming = null; release();
     $('scores').hidden = true;
     $('play').hidden = true; $('menu').hidden = false; $('menu').scrollTop = 0;
@@ -111,17 +176,18 @@
   }
 
   function build() {
-    hud = {}; release();
+    hud = {}; release(); slot = snap = picking = null; snapAt = undefined; snapIn = 0;
     tall = innerHeight > innerWidth;
     view = (info.view && info.view(env)) || [0, 0, 960, 600];
     buildPads();
-    game = info.create(env);
+    game = info.create(env); takeSnap();
     showHud(); resize();
   }
 
   function ready() {
     state = 'ready';
     build();
+    const waiting = info.saves ? Saves.list(info.id).length : 0;
     const keys = el('table');
     for (const [k, what] of (touch ? info.touch : info.keys)(players, tall, device)) {
       const tr = el('tr');
@@ -134,7 +200,8 @@
     const lv = !(players === 2 && info.levelsOnlySolo) && el('div', 'row');
     if (lv) LEVELS.forEach((name, i) => lv.append(el('button', i === level ? 'sel' : '', name, () => chooseLevel(i))));
     panel(el('h2', '', info.name), el('p', '', info.goal), keys, two, lv,
-      lv && el('p', 'note', info.notes[level] + topLine()), goButton('Play', start));
+      lv && el('p', 'note', info.notes[level] + topLine()), goButton(waiting ? 'New game' : 'Play', start),
+      waiting > 0 && el('button', 'second', plural(waiting), () => showSaves()));
   }
   function topLine() {
     const top = players === 1 && Scores.list(info, level)[0];
@@ -155,8 +222,13 @@
   }
   function pause() {
     if (state !== 'play' && state !== 'count') return;
+    takeSnap(); showPause();
+  }
+  function showPause(note) {
     state = 'paused'; release(); render(); playMusic();
-    panel(el('h2', '', 'Paused'), goButton('Keep playing', begin),
+    const can = info.saves && snap, where = can && info.saves.at ? 'you will start again from ' + info.saves.label(snap) + '.' : 'you can carry on from right here.';
+    panel(el('h2', '', 'Paused'), typeof note === 'string' && el('p', '', note), can && slot && el('p', '', 'Saved for ' + slot + ': ' + where), goButton('Keep playing', begin),
+      can && !slot && el('button', 'second', 'Save game', () => askSave()),
       el('button', 'second', 'Start over', () => { build(); begin(); }),
       el('button', 'second', 'Pick another game', showMenu));
   }
@@ -173,9 +245,15 @@
   }
 
   /// result: { score?, win?, title?, text? }
+  let who = null, retry = null;   // whose saved game just ended, and the save to go back to
   let naming = null;   // while asking who played: { choose(name), names, at, input }
   function finish(result) {
     if (state !== 'play') return;
+    // A finished game gives its place back; losing in a game with levels keeps the last level reached.
+    let again = null; who = slot;
+    if (slot && info.saves.at && !result.win) again = Saves.find(info.id, slot);
+    else if (slot) Saves.remove(info.id, slot);
+    retry = again; slot = snap = null;
     state = 'over'; overAt = performance.now(); release(); playMusic();
     const entry = players === 1 ? Scores.add(info, level, result) : null;
     const place = entry && info.record !== 'wins' ? Scores.list(info, level).indexOf(entry) : -1;
@@ -189,7 +267,12 @@
 
   function askName(head, entry, place) {
     const done = name => { naming = null; showResult(head, name ? Scores.sign(info, level, entry, name) : entry); };
-    const names = saved.names.slice(0, 6), row = el('div', 'names');
+    const names = [who, ...saved.names.filter(n => n !== who)].filter(Boolean).slice(0, 6), what = place < 0 ? 'Who won?' : place === 0 ? 'New best! Who played?' : 'Number ' + (place + 1) + ' on the list! Who played?';
+    askWho(names, done, ...head, el('p', 'big', what));
+  }
+  /// Asks for a name, with buttons for the ones already known. done('') means skipped.
+  function askWho(names, done, ...head) {
+    const row = el('div', 'names');
     names.forEach(n => row.append(el('button', '', n, () => done(n))));
     const input = el('input');
     input.type = 'text'; input.maxLength = Scores.NAME_LENGTH; input.placeholder = names.length ? 'New name' : 'Name or initials';
@@ -200,8 +283,7 @@
     const type = el('div', 'type');
     type.append(input, el('button', '', 'Save', submit));
     naming = { done, submit, names, at: 0, input, row };
-    const what = place < 0 ? 'Who won?' : place === 0 ? 'New best! Who played?' : 'Number ' + (place + 1) + ' on the list! Who played?';
-    panel(...head, el('p', 'big', what), names.length && row, type, el('button', 'second', 'Skip', () => done('')));
+    panel(...head, names.length && row, type, el('button', 'second', state === 'saving' ? 'Cancel' : 'Skip', () => done('')));
     markName();
     // With a keyboard and no names to pick from yet, get ready for typing.
     if (!names.length && !touch) setTimeout(() => { if (naming && naming.input === input) input.focus(); }, 700);
@@ -211,11 +293,13 @@
   function showResult(head, entry) {
     const any = players === 1 && Scores.list(info, level).length;
     panel(...head, any && el('p', 'boardname', LEVELS[level] + (info.record === 'wins' ? ' wins' : ' top 5')), any && board(info, level, entry),
-      goButton('Play again', start),
+      retry ? goButton('Back to ' + retry.what, playAgain) : goButton('Play again', start), retry && el('button', 'second', 'New game', () => { retry = null; start(); }),
       el('button', 'second', 'Change level', ready),
       el('button', 'second', 'Pick another game', showMenu));
     overlay.firstChild.classList.add('result');
   }
+
+  function playAgain() { const s = retry; retry = null; if (s) resume(s); else start(); }
 
   let scoreLevel = 0;
   function showScores() {
@@ -287,7 +371,10 @@
       countdown -= dt;
       if (countdown <= 0) { state = 'play'; Sound.blip(); }
       else if (Math.ceil(countdown / 0.6) !== before) Sound.tick();
-    } else if (state === 'play') game.update(dt);
+    } else if (state === 'play') {
+      game.update(dt);
+      if (state === 'play' && info.saves && (info.saves.at || (snapIn += dt) > 3)) { snapIn = 0; takeSnap(); }
+    }
   }
   function frame(now) {
     requestAnimationFrame(frame);
@@ -303,6 +390,12 @@
   const NAMES = { ArrowLeft: 'left', ArrowRight: 'right', ArrowUp: 'up', ArrowDown: 'down', ' ': 'space', Enter: 'enter', Escape: 'esc' };
   const WASD = { a: 'left', d: 'right', w: 'up', s: 'down' };
 
+  function nameKey(k, dir, yes) {
+    const n = naming.names.length;
+    if (k === 'esc') naming.done('');
+    else if (yes) { if (n) naming.done(naming.names[naming.at]); else naming.input.focus(); }
+    else if (dir && n) { naming.at = (naming.at + (dir === 'left' || dir === 'up' ? n - 1 : 1)) % n; markName(); }
+  }
   addEventListener('keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.key === 'Tab') return;
     if (document.activeElement && document.activeElement.tagName === 'INPUT') {
@@ -313,7 +406,7 @@
     const k = NAMES[e.key] || e.key.toLowerCase(), dir = WASD[k] || (DIRS[k] ? k : null);
     // Let a button reached with Tab be pressed normally.
     if ((k === 'enter' || k === 'space') && document.activeElement && document.activeElement.tagName === 'BUTTON') { Sound.wake(); return; }
-    if (naming && performance.now() - overAt >= 900 && !e.repeat && /^[\p{L}\p{N}]$/u.test(e.key)) {
+    if (naming && (state !== 'over' || performance.now() - overAt >= 900) && !e.repeat && /^[\p{L}\p{N}]$/u.test(e.key)) {
       naming.input.focus();   // just start typing; this key goes into the box
       return;
     }
@@ -336,6 +429,15 @@
       else if (e.repeat) return;
       else if (yes) start();
       else if (k === 'esc') showMenu();
+    } else if (state === 'saves') {
+      if (e.repeat) return;
+      if (k === 'esc') ready();
+      else if (yes) resume(picking.list[picking.at]);
+      else if (dir) { const n = picking.list.length; picking.at = (picking.at + (dir === 'left' || dir === 'up' ? n - 1 : 1)) % n; markSave(); }
+    } else if (state === 'replace') {
+      if (!e.repeat && (yes || k === 'esc')) askSave();
+    } else if (state === 'saving') {
+      if (!e.repeat) nameKey(k, dir, yes);
     } else if (state === 'paused') {
       if (e.repeat) return;
       if (yes || k === 'esc' || k === 'p') begin();
@@ -343,12 +445,9 @@
       // Short wait, so a kid still mashing keys gets to see the score.
       if (e.repeat || performance.now() - overAt < 900) return;
       if (naming) {
-        const n = naming.names.length;
-        if (k === 'esc') naming.done('');
-        else if (yes) { if (n) naming.done(naming.names[naming.at]); else naming.input.focus(); }
-        else if (dir && n) { naming.at = (naming.at + (dir === 'left' || dir === 'up' ? n - 1 : 1)) % n; markName(); }
+        nameKey(k, dir, yes);
         overAt = performance.now() - 400;   // a short wait before the next key counts
-      } else if (yes) start(); else if (k === 'esc') showMenu();
+      } else if (yes) playAgain(); else if (k === 'esc') showMenu();
     } else if (k === 'esc' || k === 'p') {
       if (!e.repeat) pause();
     } else {
@@ -517,9 +616,12 @@
   addEventListener('focus', () => setAway(false));
   document.addEventListener('visibilitychange', () => { setAway(document.hidden); });
 
-  $('home').onclick = $('scoresBack').onclick = showMenu;
+  $('scoresBack').onclick = showMenu;
+  // Leaving a game that could be saved stops at the pause screen first, so nothing is lost by a stray tap.
+  $('home').onclick = () => { if ((state === 'play' || state === 'count') && info.saves && !slot) pause(); else showMenu(); };
   $('showScores').onclick = showScores;
   $('pause').onclick = () => (state === 'paused' ? begin() : pause());
+  addEventListener('pagehide', () => { if (state === 'play' || state === 'count') takeSnap(); });
   $('sound').onclick = $('menuSound').onclick = e => { setMuted(!Sound.muted); save(); e.currentTarget.blur(); };
   $('music').onclick = $('menuMusic').onclick = e => { setMusic(!Music.on); save(); e.currentTarget.blur(); };
 
@@ -542,7 +644,7 @@
   });
 
   Object.assign(Arcade, {
-    open, start, pause, finish, setAway, showMenu, chooseLevel, choosePlayers,
+    open, start, pause, finish, saves: () => Saves, slot: () => slot, resume, setAway, showMenu, chooseLevel, choosePlayers,
     state: () => state, game: () => game, view: () => view, hud: () => hud,
     /// For tests: run the game forward without waiting for real time.
     skip(seconds) { for (let t = 0; t < seconds; t += STEP) advance(STEP); render(); },

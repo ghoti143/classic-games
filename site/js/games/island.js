@@ -598,12 +598,22 @@
     }
   }
 
+  const ISLAND_KEYS = 'robber p build roads deck longest army order turn actor phase round free played asked drops victims asking lastHouse dice message';
   Arcade.register({
     id: 'island', music: 'calm', name: 'Island Builders', color: '#6cc5f5', two: true, record: 'wins',
     goal: 'Collect goods and build roads, houses and cities. First to the goal wins!',
     keys: players => [['Click', 'everything (or arrow keys and Space)'], ['Dice', 'land with that number makes goods'], ['Points', 'house 1, city 2'], ['Who', players === 2 ? 'Red and Blue play, Purple is the computer' : 'you against 2 computers']],
     touch: players => [['Tap', 'the glowing spots and the buttons'], ['Dice', 'land with that number makes goods'], ['Points', 'house 1, city 2'], ['Who', players === 2 ? 'Red and Blue; Purple is the computer' : 'you against 2 computers']],
     view: env => (env.tall ? [0, 0, 600, 900] : null),
+    saves: {
+      get: g => (g.won === undefined ? Object.assign(keep(g, ISLAND_KEYS), { land: g.hexes.map(h => [h.k, h.n]), harbors: g.ports.map(p => p.k) }) : null),
+      set(g, d) {
+        d.land.forEach(([k, n], i) => { g.hexes[i].k = k; g.hexes[i].n = n; });
+        d.harbors.forEach((k, i) => { const q = g.ports[i]; q.k = k; g.verts[q.e.a].port = g.verts[q.e.b].port = k; });
+        for (const k of ISLAND_KEYS.split(' ')) g[k] = d[k];
+        g.bg = Draw.layer(600, g.tall ? 530 : 600, ctx => g.paint(ctx)); g.menu = g.free ? 'road' : null; g.wait = 0.8; g.refresh();
+      }, label: d => 'Round ' + d.round,
+    },
     notes: ['First to 7 points. Good spots have stars.', 'First to 8 points.', 'First to 10 points, against clever computers.'],
     create: env => new Game(env),
     icon(ctx) {
