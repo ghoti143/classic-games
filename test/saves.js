@@ -38,6 +38,8 @@ const { chromium, devices } = require('playwright');
       await page.reload(); await page.evaluate(id => Arcade.open(id), id);
       await page.click('text=1 saved game'); await page.click('.save .open');
       const now = await page.evaluate(id => { const i = Arcade.games.find(g => g.id === id), d = i.saves.get(Arcade.game()); return [d, Arcade.game().env.players, Arcade.game().env.level, Arcade.slot()]; }, id);
+      // Mine Finder's clock may already have moved a little
+      if (id === 'mines') { assert(now[0].time >= data.time && now[0].time < data.time + 1); now[0].time = data.time; }
       assert.deepStrictEqual(now, [data, players, 1, 'Mia'], id);
       await page.evaluate(id => { Arcade.skip(8); Arcade.showMenu(); Saves.remove(id, 'Mia'); }, id); out.push(id + (two ? players : ''));
     }
@@ -75,7 +77,7 @@ const { chromium, devices } = require('playwright');
     await get(() => { localStorage.removeItem('classic-games-saves'); Storage.prototype.setItem = () => { throw new Error('full'); }; }); await reach(1); await save('Zoe'); assert.match(await text(page), /would not save/);
     // Saved upright, opened sideways
     const turn = await open(devices['iPhone 13']);
-    for (const id of ['mines', 'island', 'trail']) {
+    for (const id of ['mines', 'island', 'trail', 'birds']) {
       await turn.setViewportSize({ width: 390, height: 664 });
       const a = await turn.evaluate(id => { Arcade.open(id); Arcade.chooseLevel(2); Arcade.start(); Arcade.skip(1); const g = Arcade.game(); if (id === 'mines') { g.act(g.cells[40]); Arcade.skip(4); } Arcade.pause(); window.D = Arcade.games.find(q => q.id === id).saves.get(g); Saves.put(id, { n: 'A', lv: 2, p: 1, d: D, what: '', t: 1 }); return id === 'mines' ? [g.cells.filter(c => c.mine).length, g.cells.filter(c => c.n === 1).length, g.cells.filter(c => c.open).length] : 0; }, id);
       await turn.setViewportSize({ width: 750, height: 342 });

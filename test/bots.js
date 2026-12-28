@@ -20,7 +20,19 @@ const { chromium } = require('playwright');
     return result;
   }
 
-  const [trail, marble, commando, swarm, meteor] = await Promise.all([
+  const [birds, trail, marble, commando, swarm, meteor] = await Promise.all([
+    // Bird Haven through its real buttons, pressed at random: one player on each level, then two.
+    // No card may be lost or doubled, and nothing may go below zero.
+    run('birds', () => [[0, 1], [1, 1], [2, 1], [1, 2]].map(([level, players]) => {
+      const g = go('birds', level, players), { BIRDS } = Arcade.games.find(q => q.id === 'birds').parts; g.draw = () => {}; let bad = '';
+      for (let i = 0; i < 9000 && Arcade.state() === 'play'; i++) {
+        const z = g.zones.filter(q => q.on), good = z.filter(q => /^Play/.test(q.label || '')); if (z.length) { const q = good.length ? pick(good) : pick(z); g.pointer('down', q.x + q.w / 2, q.y + q.h / 2); }
+        Arcade.skip(z.length ? 0.03 : 0.2);
+        const all = [...g.deck, ...g.gone, ...g.tray.filter(c => c !== null), ...g.p[0].hand, ...g.p[1].hand, ...g.birds(0).map(b => b.id), ...g.birds(1).map(b => b.id)];
+        if (all.length !== 48 || new Set(all).size !== 48) bad = 'cards'; if (g.p.some(q => q.food.some(f => !(f >= 0)) || q.rows.some(r => r.length > 5 || r.some(b => b.eggs < 0 || b.eggs > BIRDS[b.id].eggs)))) bad = 'food or eggs';
+      }
+      return bad || Arcade.state() + ' ' + g.won.length;
+    })),
     // Buys the suggested supplies, presses the yellow button, hunts when food is low
     run('trail', () => [0, 1, 2].map(level => {
       let alive = 0, over = 0, bad = '';
@@ -88,6 +100,7 @@ const { chromium } = require('playwright');
   ]);
   await browser.close();
   assert.deepStrictEqual(errors, []);
+  assert.deepStrictEqual(birds, Array(4).fill('over 4'));
   assert(trail.every(r => r.over === 8 && !r.bad), 'every trip ends, and no supplies go below zero');
   assert(trail[0].alive > 28 && trail[2].alive > 4, 'Easy is kind and Hard is possible');
   assert(marble.every(r => r === 'ok')); assert(commando.every(r => r === 'ok'));

@@ -1,6 +1,6 @@
 # Classic Games
 
-Twenty-three classic games for kids, played in the browser. No ads, accounts or links out.
+Twenty-four classic games for kids, played in the browser. No ads, accounts or links out.
 
 **Play: https://ghoti143.github.io/classic-games/**
 
@@ -27,6 +27,7 @@ Twenty-three classic games for kids, played in the browser. No ads, accounts or 
 | Four in a Row | Connect Four | 1 or 2 |
 | Checkers | Checkers | 1 or 2 |
 | Island Builders | Catan | 1 or 2, plus the computer |
+| Bird Haven | Wingspan | 1 or 2 |
 | Oregon or Bust | The Oregon Trail | 1 |
 | Copy Cat | Simon | 1 |
 
