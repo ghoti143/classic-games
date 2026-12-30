@@ -1,6 +1,6 @@
 # Classic Games
 
-Twenty-four classic games for kids, played in the browser. No ads, accounts or links out.
+Twenty-five classic games for kids, played in the browser. No ads, accounts or links out.
 
 **Play: https://ghoti143.github.io/classic-games/**
 
@@ -28,6 +28,7 @@ Twenty-four classic games for kids, played in the browser. No ads, accounts or l
 | Checkers | Checkers | 1 or 2 |
 | Island Builders | Catan | 1 or 2, plus the computer |
 | Bird Haven | Wingspan | 1 or 2 |
+| Mystery Manor | Clue | 1 or 2 |
 | Oregon or Bust | The Oregon Trail | 1 |
 | Copy Cat | Simon | 1 |
 

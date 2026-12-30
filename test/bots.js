@@ -20,7 +20,31 @@ const { chromium } = require('playwright');
     return result;
   }
 
-  const [birds, trail, marble, commando, swarm, meteor] = await Promise.all([
+  const [bottle, mystery, birds, trail, marble, commando, swarm, meteor] = await Promise.all([
+    // Two people falling ill on the same day can't both have the last bottle of medicine
+    run('bottle', () => {
+      const g = go('trail', 1), sick = () => { const l = []; for (let i = 0; i < 4000 && l.length < 2; i++) { g.queue = []; g.alive.forEach(p => { p.hp = 90; p.sick = 0; }); g.bag.medicine = 1; g.bag.food = 900; g.pass(false); l.length = 0; g.queue.forEach(e => { e(); if (/ has .*!$/.test(g.text)) l.push(e); }); } return l; };
+      const two = sick(); if (two.length < 2) return 'never two'; g.queue = two.slice(1); two[0](); g.buttons.find(b => b.label === 'Medicine').act(); return g.bag.medicine + ' ' + g.buttons.some(b => b.label === 'Medicine');
+    }),
+    // Mystery Manor through its real buttons: a careful detective who accuses only when the clues prove it.
+    // A person's clues must never be wrong, and nobody may be shown the other player's cards.
+    run('mystery', () => [[0, 1], [1, 1], [2, 1], [1, 2]].map(([level, players]) => {
+      const { deduce, solved } = Arcade.games.find(q => q.id === 'mystery').parts, out = { ends: 0, won: 0, bad: '' };
+      for (let n = 0; n < 4; n++) {
+        const g = go('mystery', level, players); g.draw = () => {}; const tap = z => g.pointer('down', z.x + z.w / 2, z.y + z.h / 2);
+        for (let i = 0; i < 9000 && Arcade.state() === 'play'; i++) {
+          Arcade.skip(0.1); const z = g.zones.filter(q => q.on && !q.quiet), by = s => z.find(q => q.label === s);
+          if (!z.length) { const rooms = g.zones.filter(q => q.pulse !== undefined); if (rooms.length) tap(pick(rooms)); continue; }
+          if (g.viewer !== null && !g.human(g.viewer)) out.bad = 'saw a computer\u2019s cards';
+          const a = g.human(g.turn) && solved(deduce(g, g.turn, true)); if (a && a.some((c, k) => c !== g.answer[k])) out.bad = 'false clue';
+          if (g.sheet === 'accuse') { a.forEach(c => tap(g.zones.find(q => q.card === c))); tap(g.zones.find(q => q.label === 'Accuse!')); }
+          else if (a && by('Solve it!')) tap(by('Solve it!')); else if (g.phase === 'guess' && g.sheet !== 'notes') { tap(pick(z.filter(q => q.card < 6))); tap(pick(g.zones.filter(q => q.card > 5))); tap(g.zones.find(q => q.label === 'Ask everyone')); }
+          else tap(z.find(q => q.main) || pick(z));
+        }
+        if (Arcade.state() === 'over') out.ends++; if (g.human(g.winner)) out.won++;
+      }
+      return out;
+    })),
     // Bird Haven through its real buttons, pressed at random: one player on each level, then two.
     // No card may be lost or doubled, and nothing may go below zero.
     run('birds', () => [[0, 1], [1, 1], [2, 1], [1, 2]].map(([level, players]) => {
@@ -100,6 +124,8 @@ const { chromium } = require('playwright');
   ]);
   await browser.close();
   assert.deepStrictEqual(errors, []);
+  assert.strictEqual(bottle, '0 false');
+  assert(mystery.every(r => r.ends === 4 && !r.bad) && mystery.some(r => r.won), 'mystery');
   assert.deepStrictEqual(birds, Array(4).fill('over 4'));
   assert(trail.every(r => r.over === 8 && !r.bad), 'every trip ends, and no supplies go below zero');
   assert(trail[0].alive > 28 && trail[2].alive > 4, 'Easy is kind and Hard is possible');

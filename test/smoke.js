@@ -20,7 +20,7 @@ const { chromium } = require('playwright');
   await shotOf(page, 'menu');
 
   const ids = await page.evaluate(() => Arcade.games.map(g => g.id));
-  assert.strictEqual(ids.length, 24);
+  assert.strictEqual(ids.length, 25);
 
   // Random play: 4 simulated minutes per game and level.
   // Each game gets its own page and browser context, one worker per CPU core.
